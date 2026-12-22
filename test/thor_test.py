@@ -186,6 +186,24 @@ s0 = state().get('sel')
 key(DOWN, second); key(RIGHT, second)
 check('buttons work after sleep', until(lambda: state().get('sel') != s0), str(state().get('sel')))
 
+# the lid, over and over
+dead = 0
+for i in range(8):
+    key(223, wait=2 + i % 3); key(224, wait=.6); sh('wm dismiss-keyguard'); time.sleep(3)
+    for d in (second, 0):
+        s0 = state().get('sel')
+        key(DOWN if i % 2 else UP, d, .5); key(RIGHT if (s0 or 0) < 8 else LEFT, d, .5)
+        if not until(lambda: state().get('sel') != s0, 14):
+            dead += 1
+            print(f'   wake {i + 1}, screen {d}: buttons dead at {s0}, load', sh('cat /proc/loadavg').strip())
+            print('  ', sh('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp|mTopFocusedDisplayId"').strip()[:700])
+            print('  ', sh('dumpsys input | grep -A12 "FocusedApplications"').strip()[:700])
+            p_ = sh('pidof ' + PKG).strip().split()
+            if p_:
+                sh('kill -3 ' + p_[0]); time.sleep(3)
+                print('  ', sh('f=$(ls -t /data/anr/* | head -1); grep -E -A14 "RenderThread|\\"main\\"" $f | cut -c1-170 | head -60'))
+check('buttons work after 8 more sleeps, on both screens', not dead, f'{dead} dead; focus taken back {log().count("taking them back")} times')
+
 # Android takes the drawing process away
 n = log().count(': ready')
 pids = [l.split()[1] for l in sh('ps -A | grep sandboxed_process').splitlines() if len(l.split()) > 1]
