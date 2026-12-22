@@ -43,6 +43,12 @@ def black(n):
 
 def whole(n):
     b, of = black(n)
+    for _ in range(4):                     # a cut-off screen is put right within seconds, more on a slow emulator
+        if b < of * .2:
+            break
+        time.sleep(4)
+        shot(n); shots.pop()
+        b, of = black(n)
     check(f'top screen is drawn edge to edge ({n})', b < of * .2, f'{b} of {of} black')
 
 
@@ -124,6 +130,10 @@ r = until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in 
 check('menu is on both screens', r, str(resumed()))
 check('both windows start', until(lambda: 'top: ready' in log() and 'bot: ready' in log(), 60))
 until(lambda: state().get('sel') is not None, 60)
+for _ in range(12):                         # the first start after installing: wait for Android itself to calm down
+    time.sleep(5)
+    if float(sh('cat /proc/loadavg').split()[0] or 9) < 6:
+        break
 time.sleep(8)
 shot('01-start')
 whole('01-start')
@@ -248,14 +258,14 @@ check('widgets are on the menu', all(k in str(before) for k in ('record', 'weath
 ev("document.querySelectorAll('#cells .cell')[dem.slots.findIndex(t=>t&&t.w==='monitor')].click()")
 ok = until(lambda: 'sys' in str(ev("JSON.stringify(dem.sys&&{sys:dem.sys})")), 15)
 check('monitor gets readings', ok, str(ev('JSON.stringify(dem.sys)')))
-time.sleep(4); shot('12-widgets')
-ev("(()=>{const t=dem.slots.find(t=>t&&t.w==='weather');Object.assign(t.o,{n:'Los Angeles',la:34.05,lo:-118.24});dem.getWeather(t,1);document.querySelectorAll('#cells .cell')[dem.slots.indexOf(t)].click()})()")
+time.sleep(4); shot('12-widgets'); whole('12-widgets')
+ev("(()=>{const t=dem.slots.find(t=>t&&t.w==='weather');Object.assign(t.o,{n:'Los Angeles',la:34.05,lo:-118.24});dem.reb();dem.getWeather(t,1);document.querySelectorAll('#cells .cell')[dem.slots.indexOf(t)].click()})()")
 check('weather arrives from the internet', until(lambda: 'at' in str(ev("JSON.stringify(Object.values(dem.wx))")), 25), str(ev("JSON.stringify(Object.values(dem.wx))"))[:160])
-time.sleep(4); shot('13-weather')
-ev("document.querySelectorAll('#cells .cell')[dem.slots.findIndex(t=>t&&t.w==='record')].click()"); time.sleep(4); shot('14-record')
+time.sleep(4); shot('13-weather'); whole('13-weather')
+ev("document.querySelectorAll('#cells .cell')[dem.slots.findIndex(t=>t&&t.w==='record')].click()"); time.sleep(4); shot('14-record'); whole('14-record')
 check('the page itself cannot go online', 'blocked' in str(ev("(()=>{const x=new XMLHttpRequest();try{x.open('GET','https://api.open-meteo.com/v1/forecast?latitude=1&longitude=1',false);x.send();return x.status===200?'online':'blocked '+x.status}catch(e){return 'blocked'}})()")))
 check('a picture is stored and served', '1' == str(ev("(()=>{ThorN.savePic('test1','/9j/4AAQSkZJRg==');const x=new XMLHttpRequest();x.open('GET','pic/test1',false);x.send();return x.status===200?1:0})()")))
-ev("dem.set.open('about')"); time.sleep(2); shot('15-about')
+ev("dem.set.open('about')"); time.sleep(2); shot('15-about'); whole('15-about')
 key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
 check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
@@ -268,7 +278,7 @@ time.sleep(3); shot('18-checkup-done')
 check('and the layout is the same', ev(lay) == before, str(ev(lay))[:200])
 key(A, second)
 check('A closes it on both', until(lambda: ev("document.getElementById('ckt').hidden", 'top') is True and ev('dem.CK.on') is False, 15))
-s0 = state().get('sel'); key(LEFT, second); key(LEFT, second)
+s0 = state().get('sel'); key(RIGHT, second); key(RIGHT, second)
 check('buttons work after the check-up', until(lambda: state().get('sel') != s0), str(state().get('sel')))
 check('still never stopped responding', PKG not in sh('dumpsys activity lastanr'))
 
