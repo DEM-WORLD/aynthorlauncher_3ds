@@ -102,6 +102,9 @@ class Glass{
  begin(){this.bk='';this.to(this.F[0])}
  // a guest draws with its host's surface: its picture is shown there for a moment, copied out, and the host's own picture put back before anyone sees
  peek(x,w,h){const H=this.host,g=this.g;if(!H.F||!this.F)return;const k=Math.min(1,H.W/this.W,H.H/this.H),W=Math.floor(this.W*k),V=Math.floor(this.H*k);g.disable(g.BLEND);g.bindFramebuffer(g.FRAMEBUFFER,null);g.viewport(0,0,W,V);g.scissor(0,0,W,V);this.tw=W;this.th=V;this.draw('copy',[0,0,W,V],{uT:this.F[0].t});g.enable(g.BLEND);x.drawImage(H.cv,0,H.H-V,W,V,0,0,w,h);H.end()}
+ // Some web views let one window's clip area leak onto another window's surface, which leaves part of the picture black. Paint it all, read the corners back, and make the surface anew if any is missing
+ sound(){const g=this.g,W=this.W,H=this.H,p=new Uint8Array(4);this.to(null);g.clearColor(1,0,1,1);g.clear(g.COLOR_BUFFER_BIT);return[[1,1],[W-2,1],[1,H-2],[W-2,H-2]].every(([x,y])=>{p.fill(9);g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,p);return p[0]>200&&p[1]<50&&p[2]>200})}
+ heal(){for(let i=0;i<4;i++){if(this.sound()){this.end();return i}this.cv.width=this.W+2;this.cv.height=this.H+2;this.cv.width=this.W;this.cv.height=this.H}return-1}
  end(){if(this.host)return;const g=this.g;g.disable(g.BLEND);this.to(null);this.draw('copy',[0,0,this.W,this.H],{uT:this.F[0].t});g.enable(g.BLEND)}
  img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
  // a hand-drawn picture around its middle

@@ -32,13 +32,18 @@ def shot(n):
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
 
-def whole(n):
-    """The menu's picture reaches the far side of the top screen: a part that was never drawn is pure black."""
+def black(n):
+    """How much of the far side of the top screen is pure black, which means it was never drawn."""
     from PIL import Image
     im = Image.open(f'{OUT}/{n}.png').convert('L')
     w, h = im.size
-    px = list(im.crop((int(w * .68), int(h * .2), int(w * .97), int(h * .85))).resize((60, 40)).getdata())
-    check(f'top screen is drawn edge to edge ({n})', sum(v < 6 for v in px) < len(px) * .2, f'{sum(v < 6 for v in px)} of {len(px)} black')
+    px = im.crop((int(w * .68), int(h * .2), int(w * .97), int(h * .85))).resize((60, 40)).tobytes()
+    return sum(v < 6 for v in px), len(px)
+
+
+def whole(n):
+    b, of = black(n)
+    check(f'top screen is drawn edge to edge ({n})', b < of * .2, f'{b} of {of} black')
 
 
 def log():
@@ -204,6 +209,22 @@ shot('09-after-random')
 whole('09-after-random')
 anr = sh('ls /data/anr 2>/dev/null')
 check('never stopped responding', PKG not in sh('dumpsys activity lastanr') , anr.strip()[:200])
+
+# starting over and over: some web views cut a screen's picture off about one start in six
+cut = 0
+for i in range(14):
+    adb('logcat', '-c')
+    sh(f'am force-stop {PKG}'); time.sleep(1.2); key(HOME)
+    until(lambda: 'top: ready' in log() and 'bot: ready' in log(), 60)
+    time.sleep(8)
+    shot('start'); shots.pop()
+    b, n = black('start')
+    fixed = log().count('was cut off and was put right')
+    cut += b > n * .2
+    print(f'   start {i + 1}: {b} of {n} black, repaired {fixed}', flush=True)
+    if b > n * .2:
+        shots.append(f'start-{i + 1}'); os.replace(f'{OUT}/start.png', f'{OUT}/start-{i + 1}.png')
+check('14 more starts, the whole top screen drawn every time', not cut, f'{cut} bad')
 
 # take the second screen away and give it back
 sh('settings delete global overlay_display_devices'); time.sleep(4); key(HOME)

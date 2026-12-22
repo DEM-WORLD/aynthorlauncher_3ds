@@ -367,14 +367,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){pend.top=
 
 // ---------- countermeasures
 // Each screen has its own drawing surface with its own life. Restarting one never touches the other
-function surface(k){const id=k==='top'?'g1':'g2',old=$(id),c=document.createElement('canvas');c.id=id;old.replaceWith(c);// Some Android web views clip one window's picture to the size another window's surface was born with, so every surface starts bigger than any screen and is shrunk before its first picture
- c.width=1920;c.height=1200;c.addEventListener('webglcontextlost',e=>{e.preventDefault();log(`The ${k==='top'?'top':'bottom'} screen lost its graphics memory`,1)});c.addEventListener('webglcontextrestored',()=>{if(s.fix)restart(k,'got its graphics memory back')});
+function surface(k){const id=k==='top'?'g1':'g2',old=$(id),c=document.createElement('canvas');c.id=id;old.replaceWith(c);{const d=dims(k);if(d[0]){c.width=d[0];c.height=d[1]}}c.addEventListener('webglcontextlost',e=>{e.preventDefault();log(`The ${k==='top'?'top':'bottom'} screen lost its graphics memory`,1)});c.addEventListener('webglcontextrestored',()=>{if(s.fix)restart(k,'got its graphics memory back')});
  try{const g=new Glass(c,k==='top'?400:320,k==='bot'&&TOPW?A:null);g.look=look_;if(k==='top')A=g;else B=g;return true}catch(e){if(k==='top')A=null;else B=null;dev.classList.add('nogl');log('This device cannot draw the menu with its graphics chip',1);return false}}
-function restart(k,why){if(!need(k)){if(why)send({k:'restart',why});return}if(TOPW)k='top';const g=k==='top'?A:B;try{g&&g.free();const x=g&&g.g.getExtension('WEBGL_lose_context');x&&!g.g.isContextLost()&&x.loseContext()}catch(e){}frozen[k]=0;pend[k]=0;if(!surface(k)||(TOPW&&!surface('bot')))return;made={};SP.length=0;uploads();parts();walls();faces();measure();aim(true);if(why)log(`Restarted the ${k==='top'?'top':'bottom'} screen: it ${why}`);ready();wake()}
+function restart(k,why){if(!need(k)){if(why)send({k:'restart',why});return}if(TOPW)k='top';const g=k==='top'?A:B;try{g&&g.free();const x=g&&g.g.getExtension('WEBGL_lose_context');x&&!g.g.isContextLost()&&x.loseContext()}catch(e){}frozen[k]=0;pend[k]=0;lookSoon();if(!surface(k)||(TOPW&&!surface('bot')))return;made={};SP.length=0;uploads();parts();walls();faces();measure();aim(true);if(why)log(`Restarted the ${k==='top'?'top':'bottom'} screen: it ${why}`);ready();wake()}
 function redraw(why){for(const k of TOPW?['top']:['top','bot'])if(need(k))restart(k);if(BOTW)send({k:'restart',why:''});log(why||'Rebuilt both screens')}
 // The watchdog: a screen that was asked to draw and has not for two seconds is stuck
+// A screen whose picture is cut off is found and put right: often just after starting or waking, now and then after that
+let lookTill=now_()+20000,lookAt=0;const lookSoon=()=>lookTill=now_()+20000;
+function inspect(n){if(n>lookTill&&n-lookAt<10000)return;lookAt=n;for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k)||!g||g.host||!g.F||frozen[k]||(k==='top'?coveredT():covered())||g.g.isContextLost())continue;const r=g.heal();if(r>0)log(`The ${k==='top'?'top':'bottom'} screen was cut off and was put right`);else if(r<0)restart(k,'kept being cut off')}}
 let beatAt=0;const last_={top:-1e9,bot:-1e9};
-setInterval(()=>{const n=now_(),late=n-beatAt>1700;beatAt=n;if(document.hidden||asleep||!s.fix)return;
+setInterval(()=>{const n=now_(),late=n-beatAt>1700;beatAt=n;if(document.hidden||asleep||!s.fix)return;inspect(n);
  // if this check itself is late, the whole device is busy, not stuck: give both screens a fresh start on the clock
  if(late){for(const k of['top','bot'])if(pend[k])pend[k]=n;return}if(!raf&&(pend.top||pend.bot)&&ok()&&!(A&&A.g.isContextLost())&&!B.g.isContextLost())wake();for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k)||n-last_[k]<8000)continue;if(pend[k]&&n-pend[k]>2000){if(g&&g.g.isContextLost()){if(n-pend[k]>3500)restart(k,'lost its graphics memory');continue}last_[k]=n;restart(k,'stopped answering')}}
  if(drag&&!ptr){drop();log('Let go of an icon that was stuck to the cursor')}
@@ -613,11 +615,11 @@ function go_(t,w){send({k:'launch',i:t.i,w:w==='bot'?'go2':'go1'});setTimeout(()
 // ---------- what Android tells us. Both windows hear everything
 let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.w;lastTouch=now_();
  if(m.e==='key')return press_(m.p);
- if(m.e==='shown'){if(launch&&launch.w===(w==='bot'?'go2':'go1')&&now_()-launch.at<1500)return;if(run_[w])close_(w);launch=null;for(const e of[top_,bot])e.classList.remove('busy');measure();aim(true);ready();return wake()}
+ if(m.e==='shown'){lookSoon();if(launch&&launch.w===(w==='bot'?'go2':'go1')&&now_()-launch.at<1500)return;if(run_[w])close_(w);launch=null;for(const e of[top_,bot])e.classList.remove('busy');measure();aim(true);ready();return wake()}
  if(m.e==='covered'){if(TOPW&&launch&&launch.w===(w==='bot'?'go2':'go1'))return opened();if(!run_[w]&&!launch){run_[w]={n:'Another app'};if(w==='top'&&A&&s.free)A.free();restSoon()}return}
  if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();return}
  if(m.e==='sleep'){if(!slept){slept=1;for(const k of['top','bot'])if(!TOPW)tally(k)}return}
- if(m.e==='wake'){slept=0;pend.top=pend.bot=0;for(const k of['top','bot'])if(run_[k])since[k]=now_();ready();wake();if(BOTW)setTimeout(()=>{if(run_.bot&&s.wake_==='menu'){log('Woke up: put the menu back on the bottom screen');N('home','bot')}else if(!run_.bot&&!N('isShown','bot')){log('Another app was on the bottom screen after sleep, so the menu came back',1);N('home','bot')}},900);return}
+ if(m.e==='wake'){lookSoon();slept=0;pend.top=pend.bot=0;for(const k of['top','bot'])if(run_[k])since[k]=now_();ready();wake();if(BOTW)setTimeout(()=>{if(run_.bot&&s.wake_==='menu'){log('Woke up: put the menu back on the bottom screen');N('home','bot')}else if(!run_.bot&&!N('isShown','bot')){log('Another app was on the bottom screen after sleep, so the menu came back',1);N('home','bot')}},900);return}
  if(m.e==='apps'){if(TOPW)return;if(!readApps())return;const seen=new Set(hid.filter(i=>APPS[i]));hid=[...seen];const sv_=appsLate&&store.get('menu'),p=sv_&&sv_.slots?sv_.slots:pack(slots);appsLate=false;dir=null;slots=pad(unpack(p,seen),24);fresh_=true;const n=rescue();fresh_=false;if(n)log(`${n} new app${n>1?'s':''} on the menu`);load();build('grid');return}
  if(m.e==='picked'){const f=picked;picked=null;if(f&&m.url)fetch(m.url).then(r=>r.blob()).then(b=>f(new File([b],m.name||'file',{type:b.type}))).catch(()=>toast('That file could not be read.'));return}
  if(m.e==='status')return status(m);if(m.e==='trouble')return log(m.m,1);if(m.e==='panic'){tidy();redraw('L and R were held, so both screens restarted');return}
@@ -638,7 +640,7 @@ function search(){clearTimeout(shutT);const E=$('acts');E.className='kb find';E.
 // ---------- start
 if(need('top'))surface('top');surface('bot');if(!FONTS.includes(s.f1))s.f1=FONTS[0];if(!FONTS.includes(s.f2))s.f2=FONTS[0];
 if(s.boot&&!still&&ok()){$('boot').hidden=false;$('boot').classList.add('go');setTimeout(()=>$('boot').hidden=true,1500)}
-if(N('safe')&&!s.safe&&!TOPW)safe(true);walls();look();glyphs();load();build(true);setInterval(clock,1e4);if(TOPW)send({k:'hello'});N('ready');if(DBG)setTimeout(()=>{const G=A||B,g=G.g,p=new Uint8Array(4);if(!G.F)return;G.end();g.readPixels(G.W-40,G.H>>1,1,1,g.RGBA,g.UNSIGNED_BYTE,p);log(`far side pixel ${p.join()} of ${G.cv.width}x${G.cv.height}`)},7000);
+if(N('safe')&&!s.safe&&!TOPW)safe(true);walls();look();glyphs();load();build(true);setInterval(clock,1e4);if(TOPW)send({k:'hello'});N('ready');if(DBG)self.demX={get A(){return A},get B(){return B},restart,wake,sizes,surface};
 document.fonts.ready.then(()=>{ver++;for(const k in made)if(k[0]==='l')delete made[k];shown='';show();aim(true);wake()});document.fonts.load('700 40px "Dela Gothic One"').then(ready);
 new ResizeObserver(()=>{measure();aim(true);wake()}).observe(dev);
 Object.defineProperty(self,'dem',{configurable:true,value:{press:press_,stick:()=>{if(run_.top||run_.bot){owner=run_.top?'top':'bot';own();return log('Test: the app took the buttons')}drag={i:at(),t:list()[at()]||APPS.settings,to:-1};press.t=1;log('Test: an icon got stuck to the cursor and the controller went quiet');wake()},set,sleep,crash,restart,freeze:k=>{frozen[k]=1;pend[k]=now_();log(`Test: the ${k==='top'?'top':'bottom'} screen was frozen on purpose`);wake()},lose:k=>{const g=k==='top'?A:B;log(`Test: took away the ${k==='top'?'top':'bottom'} screen\u2019s graphics memory`);g.g.getExtension('WEBGL_lose_context')?.loseContext();pend[k]=now_()},toast,
