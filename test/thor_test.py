@@ -32,6 +32,15 @@ def shot(n):
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
 
+def whole(n):
+    """The menu's picture reaches the far side of the top screen: a part that was never drawn is pure black."""
+    from PIL import Image
+    im = Image.open(f'{OUT}/{n}.png').convert('L')
+    w, h = im.size
+    px = list(im.crop((int(w * .68), int(h * .2), int(w * .97), int(h * .85))).resize((60, 40)).getdata())
+    check(f'top screen is drawn edge to edge ({n})', sum(v < 6 for v in px) < len(px) * .2, f'{sum(v < 6 for v in px)} of {len(px)} black')
+
+
 def log():
     return adb('logcat', '-d', '-v', 'raw', '-s', 'DEMOS:*')
 
@@ -112,6 +121,7 @@ check('both windows start', until(lambda: 'top: ready' in log() and 'bot: ready'
 until(lambda: state().get('sel') is not None, 60)
 time.sleep(8)
 shot('01-start')
+whole('01-start')
 key(RIGHT); key(DOWN)
 check('buttons on the top screen move the menu', until(lambda: state().get('sel', 0) > 0), str(state().get('sel')))
 s0 = state().get('sel')
@@ -120,6 +130,7 @@ check('buttons on the bottom screen move the menu', until(lambda: state().get('s
 check('top screen follows', 'top shows' in log(), (re.findall(r'top shows (.*)', log()) or [''])[-1])
 time.sleep(1.5)
 shot('02-moved')
+whole('02-moved')
 key(START); time.sleep(1.5)
 check('settings open', until(lambda: state().get('set') == 'home', 15), str(state().get('set')))
 shot('03-settings')
@@ -150,6 +161,7 @@ r = until(lambda: 'TopActivity' in resumed().get(0, ''), 15)
 check('and to the top', r, str(resumed()))
 time.sleep(2)
 shot('07-home')
+whole('07-home')
 check('menu knows both apps are closed', until(lambda: not any((state().get('run') or {'x': 1}).values()) or (key(LEFT, second) or False), 12), str(state().get('run')))
 
 # sleep
@@ -170,6 +182,7 @@ s0 = state().get('sel')
 key(DOWN, second); key(DOWN, second)
 check('buttons work after that', until(lambda: state().get('sel') != s0))
 shot('08-rebuilt')
+whole('08-rebuilt')
 
 # the whole app dies
 n = log().count(': ready')
@@ -188,6 +201,7 @@ for _ in range(3):
 check('menu is back on both screens after that', until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 25), str(resumed()))
 time.sleep(3)
 shot('09-after-random')
+whole('09-after-random')
 anr = sh('ls /data/anr 2>/dev/null')
 check('never stopped responding', PKG not in sh('dumpsys activity lastanr') , anr.strip()[:200])
 
@@ -200,6 +214,7 @@ sh('settings put global overlay_display_devices "1240x1080/420,should_show_syste
 check('works again with two', until(lambda: any('BottomActivity' in v for v in resumed().values()), 25), str(resumed()))
 time.sleep(4)
 shot('11-two-again')
+whole('11-two-again')
 
 mem = sh(f'dumpsys meminfo {PKG} | grep -E "TOTAL PSS|TOTAL RSS"').strip()
 print('memory', mem)
