@@ -113,12 +113,46 @@ final class Hub {
 
     /** Puts our own menu window on a screen, over whatever is there. */
     static void home(String w, boolean quiet) {
+        go(w, quiet, false);
+        settle(w, System.currentTimeMillis(), 3);
+    }
+
+    private static final Runnable[] waiting = new Runnable[2];
+
+    /** You opened something yourself, so there is nothing left to bring back on that screen. */
+    static void leave(String w) {
+        int n = "bot".equals(w) ? 1 : 0;
+        if (waiting[n] != null) ui.removeCallbacks(waiting[n]);
+        waiting[n] = null;
+    }
+
+    /** Now and then Android agrees to bring a window back and then leaves the other app in front. Look, and ask again. */
+    private static void settle(String w, long since, int tries) {
+        leave(w);
+        Runnable r = () -> {
+            ScreenActivity a = "bot".equals(w) ? bottom : top;
+            if (tries <= 0 || !awake() || locked() || (a != null && (a.resumed || a.resumedAt >= since))) return;
+            if ("bot".equals(w) && secondDisplay(app) == null) return;
+            log("hub", "the " + w + " window did not come back, asking again");
+            go(w, true, tries == 1);
+            settle(w, since, tries - 1);
+        };
+        waiting["bot".equals(w) ? 1 : 0] = r;
+        ui.postDelayed(r, 2200);
+    }
+
+    static boolean locked() {
+        return app.getSystemService(android.app.KeyguardManager.class).isKeyguardLocked();
+    }
+
+    private static void go(String w, boolean quiet, boolean plain) {
         boolean bot = "bot".equals(w);
         if (bot && secondDisplay(app) == null) return;
         Intent i = new Intent(Intent.ACTION_MAIN).addCategory(bot ? Intent.CATEGORY_SECONDARY_HOME : Intent.CATEGORY_HOME)
                 .setClass(app, bot ? BottomActivity.class : TopActivity.class).putExtra("quiet", quiet)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Context from = bot ? (bottom != null ? bottom : top != null ? top : app) : (top != null ? top : app);
+        if (plain && !bot && isHome()) { i.setComponent(null); from = app; }        // the last try goes the way the Home button does
         try {
             from.startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(displayOf(w)).toBundle());
         } catch (Exception e) {
@@ -142,16 +176,26 @@ final class Hub {
         public void run() {
             if (System.currentTimeMillis() - wokeAt > 25_000 || !awake()) return;
             ui.postDelayed(this, 1500);
-            android.app.KeyguardManager k = app.getSystemService(android.app.KeyguardManager.class);
             boolean t = top != null && top.shown, b = bottom != null && bottom.shown;
             // an app on either screen may rightly have them, and so may the lock screen
-            if (k.isKeyguardLocked() || !t || (!b && secondDisplay(app) != null)) { noFocus = 0; return; }
+            if (locked()) { noFocus = 0; return; }
+            // on show, but Android never gave it its turn: a window that can't hear buttons
+            boolean st = t && !top.resumed, sb = b && !bottom.resumed;
+            if (st || sb) {
+                if (++noFocus == 2 || noFocus == 5) {
+                    log("hub", "asleep after waking: " + (st ? "top " : "") + (sb ? "bot" : ""));
+                    if (st) go("top", true, false);
+                    if (sb) go("bot", true, false);
+                }
+                return;
+            }
+            if (!t || (!b && secondDisplay(app) != null)) { noFocus = 0; return; }
             if (top.hasWindowFocus() || (b && bottom.hasWindowFocus())) { noFocus = 0; return; }
             if (++noFocus < 2) return;
             log("hub", "no window has the buttons, taking them back (" + noFocus + ")");
             if (noFocus == 2) trouble("The buttons had gone quiet after waking, so the menu took them back");
-            home("top", true);
-            if (b) ui.postDelayed(() -> home("bot", true), 250);
+            go("top", true, false);
+            if (b) ui.postDelayed(() -> go("bot", true, false), 250);
         }
     };
 

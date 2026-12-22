@@ -34,7 +34,8 @@ public abstract class ScreenActivity extends Activity {
     final Handler ui = new Handler(Looper.getMainLooper());
     FrameLayout root;
     WebView web;
-    boolean shown, ready, wasCovered;
+    boolean shown, ready, wasCovered, resumed;
+    long resumedAt;
     String mode;
     int missed;
     long built;
@@ -175,12 +176,15 @@ public abstract class ScreenActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        resumedAt = System.currentTimeMillis();
         fullscreen();
         Hub.tilt(this, true);
     }
 
     @Override
     protected void onPause() {
+        resumed = false;
         Hub.tilt(this, false);
         super.onPause();
     }

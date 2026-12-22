@@ -57,6 +57,7 @@ final class Bridge {
                     .setComponent(new ComponentName(p[0], p[1]))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             int d = Hub.displayOf(w);
+            Hub.leave(w);
             try {
                 a.startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(d).toBundle());
                 Hub.log("launch", id + " on display " + d);
@@ -232,6 +233,7 @@ final class Bridge {
     }
 
     private boolean go(Intent i) {
+        Hub.leave("top");
         try {
             a.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), ActivityOptions.makeBasic().setLaunchDisplayId(Hub.displayOf("top")).toBundle());
             return true;
