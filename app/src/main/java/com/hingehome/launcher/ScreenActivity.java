@@ -92,7 +92,7 @@ public abstract class ScreenActivity extends Activity {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                return HOST.equals(u.getHost()) ? Files_.serve(ScreenActivity.this, u) : null;
+                return HOST.equals(u.getHost()) ? Files_.serve(ScreenActivity.this, u) : Files_.none();        // the page itself never goes online
             }
 
             @Override
@@ -161,6 +161,7 @@ public abstract class ScreenActivity extends Activity {
         rebuildIfGone();
         if (!mode.equals(screen())) build();     // a second screen was plugged in or taken away
         Hub.shown(this);
+        Media.check();
     }
 
     @Override

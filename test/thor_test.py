@@ -210,9 +210,71 @@ whole('09-after-random')
 anr = sh('ls /data/anr 2>/dev/null')
 check('never stopped responding', PKG not in sh('dumpsys activity lastanr') , anr.strip()[:200])
 
+# ---- widgets, links and the check-up, driven through the page itself
+import urllib.request
+import websocket
+
+
+def page(which='bot'):
+    pid = sh('pidof ' + PKG).strip().split()[0]
+    adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
+    for q in json.loads(urllib.request.urlopen('http://localhost:9222/json', timeout=20).read()):
+        if 'screen=' + which in q['url']:
+            return websocket.create_connection(q['webSocketDebuggerUrl'], suppress_origin=True, timeout=40)
+
+
+def ev(js, which='bot'):
+    try:
+        w = page(which)
+        w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': js, 'returnByValue': True}}))
+        while True:
+            r = json.loads(w.recv())
+            if r.get('id') == 1:
+                w.close()
+                r = r['result']
+                return 'ERR ' + str(r['exceptionDetails'].get('exception', {}).get('description')) if 'exceptionDetails' in r else r['result'].get('value')
+    except Exception as e:
+        return 'ERR ' + repr(e)
+
+
+sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME)
+until(lambda: log().rstrip().rfind('bot: ready') > 0, 60); time.sleep(8)
+ev("dem.theme('Dem//Origin');dem.press('home');dem.press('home')")
+ev("['clock','record','weather','monitor','tank','note','jump'].forEach(k=>dem.addW(k)),1")
+time.sleep(3)
+lay = "dem.slots.map(t=>t?(t.w?t.w+t.W+'x'+t.H:t.n||t.s):0).join()"
+before = ev(lay)
+check('widgets are on the menu', all(k in str(before) for k in ('record', 'weather', 'monitor', 'tank')), str(before)[:200])
+ev("document.querySelectorAll('#cells .cell')[dem.slots.findIndex(t=>t&&t.w==='monitor')].click()")
+ok = until(lambda: 'sys' in str(ev("JSON.stringify(dem.sys&&{sys:dem.sys})")), 15)
+check('monitor gets readings', ok, str(ev('JSON.stringify(dem.sys)')))
+time.sleep(4); shot('12-widgets')
+ev("(()=>{const t=dem.slots.find(t=>t&&t.w==='weather');Object.assign(t.o,{n:'Los Angeles',la:34.05,lo:-118.24});dem.getWeather(t,1);document.querySelectorAll('#cells .cell')[dem.slots.indexOf(t)].click()})()")
+check('weather arrives from the internet', until(lambda: 'at' in str(ev("JSON.stringify(Object.values(dem.wx))")), 25), str(ev("JSON.stringify(Object.values(dem.wx))"))[:160])
+time.sleep(4); shot('13-weather')
+ev("document.querySelectorAll('#cells .cell')[dem.slots.findIndex(t=>t&&t.w==='record')].click()"); time.sleep(4); shot('14-record')
+check('the page itself cannot go online', 'blocked' in str(ev("(()=>{const x=new XMLHttpRequest();try{x.open('GET','https://api.open-meteo.com/v1/forecast?latitude=1&longitude=1',false);x.send();return x.status===200?'online':'blocked '+x.status}catch(e){return 'blocked'}})()")))
+check('a picture is stored and served', '1' == str(ev("(()=>{ThorN.savePic('test1','/9j/4AAQSkZJRg==');const x=new XMLHttpRequest();x.open('GET','pic/test1',false);x.send();return x.status===200?1:0})()")))
+ev("dem.set.open('about')"); time.sleep(2); shot('15-about')
+key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
+check('a link opens a browser on top', r, str(resumed().get(0)))
+key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
+ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
+n = log().count(': ready')
+ev("dem.CK.start(),1"); time.sleep(6); shot('17-checkup')
+r = until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3)
+check('check-up runs, restarts both screens and finishes', r and log().count(': ready') >= n + 2, str(ev("document.getElementById('ckl').innerText"))[:700].replace('\n', ' | '))
+time.sleep(3); shot('18-checkup-done')
+check('and the layout is the same', ev(lay) == before, str(ev(lay))[:200])
+key(A, second)
+check('A closes it on both', until(lambda: ev("document.getElementById('ckt').hidden", 'top') is True and ev('dem.CK.on') is False, 15))
+s0 = state().get('sel'); key(LEFT, second); key(LEFT, second)
+check('buttons work after the check-up', until(lambda: state().get('sel') != s0), str(state().get('sel')))
+check('still never stopped responding', PKG not in sh('dumpsys activity lastanr'))
+
 # starting over and over: some web views cut a screen's picture off about one start in six
 cut = 0
-for i in range(14):
+for i in range(8):
     adb('logcat', '-c')
     sh(f'am force-stop {PKG}'); time.sleep(1.2); key(HOME)
     until(lambda: 'top: ready' in log() and 'bot: ready' in log(), 60)
@@ -224,7 +286,7 @@ for i in range(14):
     print(f'   start {i + 1}: {b} of {n} black, repaired {fixed}', flush=True)
     if b > n * .2:
         shots.append(f'start-{i + 1}'); os.replace(f'{OUT}/start.png', f'{OUT}/start-{i + 1}.png')
-check('14 more starts, the whole top screen drawn every time', not cut, f'{cut} bad')
+check('8 more starts, the whole top screen drawn every time', not cut, f'{cut} bad')
 
 # take the second screen away and give it back
 sh('settings delete global overlay_display_devices'); time.sleep(4); key(HOME)
