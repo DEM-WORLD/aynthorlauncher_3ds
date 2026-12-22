@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, beta ]
   workflow_dispatch:
 
 permissions:
@@ -35,5 +35,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.1.${{ github.run_number }}
-          name: DEM//OS 2.1.${{ github.run_number }}
+          name: DEM//OS 2.1.${{ github.run_number }}${{ github.ref_name == 'beta' && ' (test build)' || '' }}
+          prerelease: ${{ github.ref_name == 'beta' }}
+          make_latest: ${{ github.ref_name != 'beta' }}
+          target_commitish: ${{ github.sha }}
           files: DEM-OS-2.1.${{ github.run_number }}.apk
