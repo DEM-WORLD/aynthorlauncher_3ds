@@ -229,7 +229,9 @@ function measure(){if(top_.clientWidth)top_.style.setProperty('--u',top_.clientW
  cellsAt=g($('cells'),$('grid'));const b=$('cells'),v=inB($('grid'));R.tray=[(b.offsetLeft+b.offsetWidth/2)*k,v[1]-v[3]+(b.offsetTop+b.offsetHeight/2)*k,b.offsetWidth/2*k,b.offsetHeight/2*k];
  if(dir){fcellsAt=g($('fcells'),$('fgrid'));const c=$('fcells'),w=inB($('fgrid'));R.fpan=[(c.offsetLeft+c.offsetWidth/2)*k,w[1]-w[3]+(c.offsetTop+c.offsetHeight/2)*k,c.offsetWidth/2*k,c.offsetHeight/2*k];R.back=inB($('back'))}
  R.row=TOPROW().map(i=>inB(typeof i==='number'?$('quick').children[i]:$(i)));R.opt=inB($('opt'));R.open=inB($('open'));R.next=[318,135,23,23];R.prev=[2,135,23,23];if(!$('sheet').hidden)R.sheet=inB($('acts'));sizes();aim()}
-const DBG=APP&&N('debug')===true;let autoK=DBG?.5:1;function sizes(){const dpr=devicePixelRatio||1,m=s.res*autoK,w=TOPW?620:Math.round(Math.min(1240,bot.clientWidth*dpr)*m),v=Math.round(Math.min(1920,top_.clientWidth*dpr)*m);if(B&&w)B.size(w,Math.round(w*1080/1240));if(A&&A.g&&v&&!(s.free&&run_.top))A.size(v,Math.round(v*9/16))}
+const DBG=APP&&N('debug')===true;let autoK=DBG?.5:1;// how many pixels each screen is drawn with
+const dims=k=>{const d=devicePixelRatio||1,m=s.res*autoK;if(k==='top'){const v=Math.round(Math.min(1920,top_.clientWidth*d)*m);return[v,Math.round(v*9/16)]}const w=TOPW?620:Math.round(Math.min(1240,bot.clientWidth*d)*m);return[w,Math.round(w*1080/1240)]};
+function sizes(){const t=dims('top'),b=dims('bot');if(B&&b[0])B.size(...b);if(A&&t[0]&&!(s.free&&run_.top))A.size(...t)}
 const scr=el=>el.scrollLeft*320/bot.clientWidth;
 function aim(jump){let c,h;if(q>=0){const e=R.row&&R.row[q];if(!e)return;const o=scr(view());c=[e[0]+o,e[1]];h=15.5}else{c=(dir?fcellsAt:cellsAt)[at()];if(!c)return;h=c[2]*1.12}if(drag)return;for(const[z,v]of[[L.x,c[0]],[L.y,c[1]],[L.x2,c[0]],[L.y2,c[1]],[L.x3,c[0]],[L.y3,c[1]],[L.w,h]])jump?z.set(v):z.t=v}
 // ---------- the bottom screen. Still parts are drawn once and kept; each frame only touches what moves
@@ -365,7 +367,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){pend.top=
 
 // ---------- countermeasures
 // Each screen has its own drawing surface with its own life. Restarting one never touches the other
-function surface(k){const id=k==='top'?'g1':'g2',old=$(id),c=document.createElement('canvas');c.id=id;old.replaceWith(c);c.addEventListener('webglcontextlost',e=>{e.preventDefault();log(`The ${k==='top'?'top':'bottom'} screen lost its graphics memory`,1)});c.addEventListener('webglcontextrestored',()=>{if(s.fix)restart(k,'got its graphics memory back')});
+function surface(k){const id=k==='top'?'g1':'g2',old=$(id),c=document.createElement('canvas');c.id=id;old.replaceWith(c);{const d=dims(k);if(d[0]){c.width=d[0];c.height=d[1]}}c.addEventListener('webglcontextlost',e=>{e.preventDefault();log(`The ${k==='top'?'top':'bottom'} screen lost its graphics memory`,1)});c.addEventListener('webglcontextrestored',()=>{if(s.fix)restart(k,'got its graphics memory back')});
  try{const g=new Glass(c,k==='top'?400:320);g.look=look_;if(k==='top')A=g;else B=g;return true}catch(e){if(k==='top')A=null;else B=null;dev.classList.add('nogl');log('This device cannot draw the menu with its graphics chip',1);return false}}
 function restart(k,why){if(!need(k)){if(why)send({k:'restart',why});return}const g=k==='top'?A:B;try{g&&g.free();const x=g&&g.g.getExtension('WEBGL_lose_context');x&&!g.g.isContextLost()&&x.loseContext()}catch(e){}frozen[k]=0;pend[k]=0;if(!surface(k))return;made={};SP.length=0;uploads();parts();walls();faces();measure();aim(true);if(why)log(`Restarted the ${k==='top'?'top':'bottom'} screen: it ${why}`);ready();wake()}
 function redraw(why){for(const k of['top','bot'])if(need(k))restart(k);if(BOTW)send({k:'restart',why:''});log(why||'Rebuilt both screens')}
