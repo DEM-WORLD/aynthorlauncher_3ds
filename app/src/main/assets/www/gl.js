@@ -105,11 +105,13 @@ class Glass{
  // Some web views let one window's clip area leak onto another window's surface, which leaves part of the picture black.
  // So now and then: paint the whole surface almost black, ask for its corners, and put the picture straight back. The answer is picked up on a later call, so nothing ever waits for it.
  // Gives 1 when a cut-off surface was found and made anew, -1 when that keeps happening
- inspect(){const g=this.g,W=this.W,H=this.H,q=this.q;let r=0;if(q){if(g.clientWaitSync(q,0,0)===g.TIMEOUT_EXPIRED)return 0;g.deleteSync(q);this.q=null;this.seen=(this.seen||0)+1;const p=new Uint8Array(16);g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,p);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);
-   if([0,4,8,12].every(i=>p[i]<9&&p[i+1]>9&&p[i+1]<15&&p[i+2]>15&&p[i+2]<22))this.cuts=0;else{this.cuts=(this.cuts||0)+1;this.cv.width=W+2;this.cv.height=H+2;this.cv.width=W;this.cv.height=H;r=1;if(this.cuts>5){this.cuts=0;return-1}}}
-  if(!this.pk){this.pk=g.createBuffer();g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.bufferData(g.PIXEL_PACK_BUFFER,16,g.STREAM_READ)}else g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);
+ inspect(){const g=this.g,W=this.W,H=this.H,q=this.q;let r=0;if(q){if(g.clientWaitSync(q,0,0)===g.TIMEOUT_EXPIRED)return 0;g.deleteSync(q);this.q=null;this.seen=(this.seen||0)+1;const p=new Uint8Array(32);g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,p);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);
+   if([0,4,8,12].every(i=>p[i]<9&&p[i+1]>9&&p[i+1]<15&&p[i+2]>15&&p[i+2]<22)){const whole=[19,23,27,31].every(i=>p[i]>200);if(whole||this.odd>5){this.cuts=0;if(whole)this.odd=0}else{this.odd=(this.odd||0)+1;this.bk='';r=1}}else{this.bk='';this.cuts=(this.cuts||0)+1;this.cv.width=W+2;this.cv.height=H+2;this.cv.width=W;this.cv.height=H;r=1;if(this.cuts>5){this.cuts=0;return-1}}}
+  if(!this.pk){this.pk=g.createBuffer();g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.bufferData(g.PIXEL_PACK_BUFFER,32,g.STREAM_READ)}else g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);
   this.to(null);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);this.draw('img',[0,0,W,H],{uT:this.blank,uUV:[0,0,1,1],uCol:[6/255,12/255,18/255,1],uFlat:1,uR:0,uA:1,uClip:[-1e4,1e4]});
-  [[1,1],[W-2,1],[1,H-2],[W-2,H-2]].forEach(([x,y],i)=>g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,i*4));g.bindBuffer(g.PIXEL_PACK_BUFFER,null);this.q=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);this.end();g.flush();return r}
+  [[1,1],[W-2,1],[1,H-2],[W-2,H-2]].forEach(([x,y],i)=>g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,i*4));
+  // and the picture it is copied from: wherever that was never drawn, it is still see-through
+  g.bindFramebuffer(g.FRAMEBUFFER,this.F[0].f);[[1,1],[W-2,1],[1,H-2],[W-2,H-2]].forEach(([x,y],i)=>g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,16+i*4));g.bindBuffer(g.PIXEL_PACK_BUFFER,null);this.q=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);this.end();g.flush();return r}
  end(){if(this.host)return;const g=this.g;g.disable(g.BLEND);this.to(null);this.draw('copy',[0,0,this.W,this.H],{uT:this.F[0].t});g.enable(g.BLEND)}
  img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
  // a hand-drawn picture around its middle
