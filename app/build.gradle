@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// GitHub Actions passes the run number, so every build gets a higher version.
+def buildNumber = (System.getenv("BUILD_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace 'com.hingehome.launcher'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.hingehome.launcher'
+        minSdk 29
+        targetSdk 34
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            // A fixed key kept in the repo, so Obtainium can install every update
+            // over the last one. It only signs this personal launcher.
+            storeFile file('hingehome.keystore')
+            storePassword 'hingehome'
+            keyAlias 'hingehome'
+            keyPassword 'hingehome'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
