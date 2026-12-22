@@ -1,0 +1,282 @@
+package com.hingehome.launcher;
+
+import android.app.Activity;
+import android.app.ActivityOptions;
+import android.app.role.RoleManager;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.hardware.display.DisplayManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
+import android.net.wifi.WifiManager;
+import android.os.BatteryManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.util.Log;
+import android.view.Display;
+
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** Holds both screens together: what is shown where, who gets told what, and how each comes back. */
+final class Hub {
+    static final String TAG = "DEMOS";
+    static final Handler ui = new Handler(Looper.getMainLooper());
+    static App app;
+    static ScreenActivity top, bottom;
+    private static boolean asked;
+    private static boolean tiltOn;
+    private static float bx, by, sx = 9, sy = 9;
+
+    static void log(String who, String m) {
+        Log.i(TAG, who + ": " + m);
+    }
+
+    static JSONObject msg(String e, String w) {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("e", e);
+            if (w != null) o.put("w", w);
+        } catch (JSONException ignored) { }
+        return o;
+    }
+
+    static void all(JSONObject o) {
+        ui.post(() -> {
+            if (top != null) top.tell(o);
+            if (bottom != null) bottom.tell(o);
+        });
+    }
+
+    static void trouble(String m) {
+        JSONObject o = msg("trouble", null);
+        try { o.put("m", m); } catch (JSONException ignored) { }
+        ui.postDelayed(() -> { ScreenActivity a = main(); if (a != null) a.tell(o); }, 3000);
+    }
+
+    /** The window that runs the menu: the bottom one, or the only one. */
+    static ScreenActivity main() {
+        return bottom != null ? bottom : top;
+    }
+
+    static void press(String k) {
+        ScreenActivity a = main();
+        if (a == null) return;
+        JSONObject o = msg("key", null);
+        try { o.put("p", k); } catch (JSONException ignored) { }
+        a.tell(o);
+    }
+
+    static void panic() {
+        log("hub", "L and R held, rebuilding both");
+        if (top != null) top.build();
+        if (bottom != null) bottom.build();
+        trouble("L and R were held, so both screens were rebuilt");
+    }
+
+    // ---- which screen is which
+    static Display secondDisplay(Context c) {
+        DisplayManager m = c.getSystemService(DisplayManager.class);
+        Display best = null;
+        for (Display d : m.getDisplays()) {
+            if (d.getDisplayId() == Display.DEFAULT_DISPLAY || (d.getFlags() & Display.FLAG_PRIVATE) != 0) continue;
+            // The Thor's own second screen is built in. A cast or a recorder shows up as a presentation screen
+            if (best == null || ((best.getFlags() & Display.FLAG_PRESENTATION) != 0 && (d.getFlags() & Display.FLAG_PRESENTATION) == 0)) best = d;
+        }
+        return best;
+    }
+
+    static int displayOf(String w) {
+        Display d = "bot".equals(w) ? secondDisplay(app) : null;
+        return d == null ? Display.DEFAULT_DISPLAY : d.getDisplayId();
+    }
+
+    static void attach(ScreenActivity a) {
+        if (a instanceof BottomActivity) { if (bottom != null && bottom != a) bottom.finish(); bottom = a; }
+        else top = a;
+    }
+
+    static void detach(ScreenActivity a) {
+        if (bottom == a) bottom = null;
+        if (top == a) top = null;
+    }
+
+    /** Puts our own menu window on a screen, over whatever is there. */
+    static void home(String w, boolean quiet) {
+        boolean bot = "bot".equals(w);
+        if (bot && secondDisplay(app) == null) return;
+        Intent i = new Intent(Intent.ACTION_MAIN).addCategory(bot ? Intent.CATEGORY_SECONDARY_HOME : Intent.CATEGORY_HOME)
+                .setClass(app, bot ? BottomActivity.class : TopActivity.class).putExtra("quiet", quiet)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Context from = bot ? (bottom != null ? bottom : top != null ? top : app) : (top != null ? top : app);
+        try {
+            from.startActivity(i, ActivityOptions.makeBasic().setLaunchDisplayId(displayOf(w)).toBundle());
+        } catch (Exception e) {
+            log("hub", "could not go home on " + w + ": " + e);
+        }
+    }
+
+    static void ensureBottom(Activity from) {
+        ui.postDelayed(() -> { if (bottom == null && top != null && secondDisplay(app) != null) home("bot", true); }, 700);
+    }
+
+    static boolean isHome() {
+        RoleManager r = app.getSystemService(RoleManager.class);
+        return r != null && r.isRoleAvailable(RoleManager.ROLE_HOME) && r.isRoleHeld(RoleManager.ROLE_HOME);
+    }
+
+    static void askToBeHome(Activity a) {
+        if (asked || isHome() || app.getSharedPreferences("crash", 0).getBoolean("asked", false)) return;
+        asked = true;
+        ui.postDelayed(() -> { if (!a.isDestroyed()) { app.getSharedPreferences("crash", 0).edit().putBoolean("asked", true).apply(); role(a); } }, 2500);
+    }
+
+    static void role(Activity a) {
+        RoleManager r = app.getSystemService(RoleManager.class);
+        try {
+            if (r != null && r.isRoleAvailable(RoleManager.ROLE_HOME) && !r.isRoleHeld(RoleManager.ROLE_HOME))
+                a.startActivityForResult(r.createRequestRoleIntent(RoleManager.ROLE_HOME), 8);
+        } catch (Exception e) {
+            log("hub", "home role: " + e);
+        }
+    }
+
+    // ---- what is covering what
+    static boolean awake() {
+        return app.getSystemService(PowerManager.class).isInteractive();
+    }
+
+    static void shown(ScreenActivity a) {
+        all(msg("shown", name(a)));
+        status();
+    }
+
+    static void hidden(ScreenActivity a) {
+        String n = name(a);
+        // A screen that goes to sleep also hides its window. Wait a moment to tell the two apart
+        ui.postDelayed(() -> { if (awake() && !a.shown && !a.isDestroyed()) all(msg("covered", n)); }, 250);
+    }
+
+    static String name(ScreenActivity a) {
+        return a instanceof BottomActivity ? "bot" : "top";
+    }
+
+    static void homeKey(ScreenActivity a, boolean was) {
+        JSONObject o = msg("homekey", name(a));
+        try { o.put("was", was); } catch (JSONException ignored) { }
+        all(o);
+    }
+
+    static void picked(ScreenActivity a, Uri u) {
+        JSONObject o = msg("picked", null);
+        if (u != null) try { o.put("url", "/picked/" + Files_.keep(u)); o.put("name", Files_.nameOf(app, u)); } catch (JSONException ignored) { }
+        ui.post(() -> { ScreenActivity m = main(); if (m != null) m.tell(o); });
+    }
+
+    // ---- battery, network, sleep, installed apps
+    static void start(App a) {
+        app = a;
+        IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_SCREEN_OFF);
+        a.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                String s = String.valueOf(i.getAction());
+                if (s.equals(Intent.ACTION_SCREEN_OFF)) { Keys.reset(); all(msg("sleep", null)); }
+                else if (s.equals(Intent.ACTION_SCREEN_ON)) { all(msg("wake", null)); status(); }
+                else status();
+            }
+        }, f);
+        IntentFilter p = new IntentFilter(Intent.ACTION_PACKAGE_ADDED);
+        p.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        p.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        p.addDataScheme("package");
+        a.registerReceiver(new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context c, Intent i) {
+                ui.removeCallbacks(apps);
+                ui.postDelayed(apps, 800);
+            }
+        }, p);
+        try {
+            a.getSystemService(ConnectivityManager.class).registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
+                @Override public void onCapabilitiesChanged(Network n, NetworkCapabilities c) { ui.post(Hub::status); }
+                @Override public void onLost(Network n) { ui.post(Hub::status); }
+            });
+        } catch (Exception ignored) { }
+        a.getSystemService(DisplayManager.class).registerDisplayListener(new DisplayManager.DisplayListener() {
+            @Override public void onDisplayAdded(int id) { ui.postDelayed(Hub::screens, 600); }
+            @Override public void onDisplayRemoved(int id) { ui.postDelayed(Hub::screens, 600); }
+            @Override public void onDisplayChanged(int id) { }
+        }, ui);
+    }
+
+    private static final Runnable apps = () -> { Files_.icons.evictAll(); all(msg("apps", null)); };
+
+    /** A second screen appeared or went away. */
+    private static void screens() {
+        if (top == null) return;
+        if (!top.mode.equals(top.screen())) { log("hub", "screens changed, now " + top.screen()); if (top.shown) top.build(); }
+        if (secondDisplay(app) != null) ensureBottom(top);
+    }
+
+    private static String last = "";
+
+    static void status() {
+        Intent b = app.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        JSONObject o = msg("status", null);
+        try {
+            int lv = b == null ? 100 : b.getIntExtra(BatteryManager.EXTRA_LEVEL, 100) * 100 / Math.max(1, b.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+            o.put("bat", lv);
+            o.put("chg", b != null && b.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0);
+            ConnectivityManager cm = app.getSystemService(ConnectivityManager.class);
+            NetworkCapabilities c = cm.getNetworkCapabilities(cm.getActiveNetwork());
+            boolean wifi = c != null && c.hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
+            o.put("net", c == null ? "Offline" : wifi ? "Wi-Fi" : c.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) ? "Wired" : "Online");
+            int sig = c == null ? 0 : 4;
+            if (wifi) {
+                @SuppressWarnings("deprecation") int rssi = app.getSystemService(WifiManager.class).getConnectionInfo().getRssi();
+                if (rssi > -127) sig = 1 + WifiManager.calculateSignalLevel(rssi, 4);
+            }
+            o.put("sig", sig);
+        } catch (Exception ignored) { }
+        all(o);
+    }
+
+    // ---- how the Thor is being held, for the light on the glass
+    private static final SensorEventListener tilt = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            float x = e.values[0], y = e.values[1];
+            if (sx > 8 && sy > 8) { bx = x; by = y; }
+            bx += (x - bx) * .01f;                       // slowly take however it is held as level
+            by += (y - by) * .01f;
+            float nx = Math.max(-1, Math.min(1, (x - bx) / -4)), ny = Math.max(-1, Math.min(1, (y - by) / 4));
+            if (Math.abs(nx - sx) + Math.abs(ny - sy) < .05f) return;
+            sx = nx;
+            sy = ny;
+            if (top != null && top.shown) top.js("self.demNative&&demNative({e:'tilt',x:" + nx + ",y:" + ny + "})");
+        }
+
+        @Override public void onAccuracyChanged(Sensor s, int a) { }
+    };
+
+    static void tilt(ScreenActivity a, boolean on) {
+        if (a instanceof BottomActivity || on == tiltOn) return;
+        SensorManager m = app.getSystemService(SensorManager.class);
+        Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_GRAVITY);
+        if (s == null) return;
+        tiltOn = on;
+        if (on) m.registerListener(tilt, s, 40_000); else m.unregisterListener(tilt);
+    }
+}
