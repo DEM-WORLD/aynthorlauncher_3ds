@@ -112,7 +112,9 @@ class Glass{
   [[1,1],[W-2,1],[1,H-2],[W-2,H-2]].forEach(([x,y],i)=>g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,i*4));
   // and the picture it is copied from: wherever that was never drawn, it is still see-through
   g.bindFramebuffer(g.FRAMEBUFFER,this.F[0].f);[[1,1],[W-2,1],[1,H-2],[W-2,H-2]].forEach(([x,y],i)=>g.readPixels(x,y,1,1,g.RGBA,g.UNSIGNED_BYTE,16+i*4));g.bindBuffer(g.PIXEL_PACK_BUFFER,null);this.q=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);this.end();g.flush();return r}
- end(){if(this.host)return;const g=this.g;g.disable(g.BLEND);this.to(null);this.draw('copy',[0,0,this.W,this.H],{uT:this.F[0].t});g.enable(g.BLEND)}
+ end(){if(this.host)return;const g=this.g;g.disable(g.BLEND);this.to(null);this.draw('copy',[0,0,this.W,this.H],{uT:this.F[0].t});g.enable(g.BLEND);if(this.done)g.deleteSync(this.done);this.done=g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE,0);this.at=performance.now();this.n=(this.n||0)+1;g.flush()}
+ // is the graphics chip still working on the last picture? Then a new one can wait, so pictures never pile up while a game keeps the chip busy. Never longer than a second
+ busy(){const g=this.g;if(!this.done||this.host||g.isContextLost())return false;if(performance.now()-this.at<1000&&g.clientWaitSync(this.done,0,0)===g.TIMEOUT_EXPIRED)return true;g.deleteSync(this.done);this.done=null;return false}
  img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
  // a hand-drawn picture around its middle
  hand(t,x,y,w,h,o={}){const u=this.u,m=(w+h)*.12+2;this.draw('hand',[(x-w-m)*u,(y-h-m)*u,(w+m)*2*u,(h+m)*2*u],{uT:t,uA:o.a??1,uRot:o.rot||0,uRev:o.rev??1,uC:[x*u,y*u],uS2:[w*u,h*u]})}
