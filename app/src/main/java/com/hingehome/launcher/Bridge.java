@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
+import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -157,6 +158,19 @@ final class Bridge {
     }
 
     // ---- the check-up
+    /** Sends real button events into one window, the same way the Thor's buttons arrive. */
+    @JavascriptInterface
+    public void keys(String w) {
+        Hub.ui.post(() -> {
+            ScreenActivity t = "bot".equals(w) ? Hub.bottom : Hub.top;
+            if (t == null) return;
+            for (int k : new int[]{KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_BUTTON_X, KeyEvent.KEYCODE_BUTTON_Y, KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2}) {
+                t.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, k));
+                t.dispatchKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, k));
+            }
+        });
+    }
+
     @JavascriptInterface
     public boolean fresh() {
         return System.currentTimeMillis() - Hub.freshAt < 15_000;
@@ -173,6 +187,10 @@ final class Bridge {
             }
             android.content.pm.PackageInfo w = android.webkit.WebView.getCurrentWebViewPackage();
             o.put("screens", l).put("model", android.os.Build.MODEL).put("os", android.os.Build.VERSION.RELEASE).put("home", Hub.isHome()).put("web", w == null ? "" : w.versionName).put("music", Media.allowed());
+            android.os.PowerManager p = Hub.app.getSystemService(android.os.PowerManager.class);
+            o.put("saver", p.isPowerSaveMode()).put("heat", p.getCurrentThermalStatus());
+            android.content.SharedPreferences c = Hub.app.getSharedPreferences("crash", Context.MODE_PRIVATE);
+            if (c.getString("last", null) != null) { o.put("crash", c.getString("last", "")); c.edit().remove("last").apply(); }
         } catch (Exception ignored) { }
         return o.toString();
     }
@@ -205,6 +223,7 @@ final class Bridge {
                 case "role": if (Hub.isHome()) go(new Intent(Settings.ACTION_HOME_SETTINGS)); else Hub.role(a); break;
                 case "files": files(); break;
                 case "notif": notif(); break;
+                case "top": if (Hub.top != null) Hub.top.build(); break;
                 case "refresh": Hub.freshAt = System.currentTimeMillis(); if (Hub.top != null) Hub.top.build(); if (Hub.bottom != null) Hub.bottom.build(); break;
                 case "restart": restart(); break;
                 default: break;
