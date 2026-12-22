@@ -8,12 +8,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.media.AudioManager;
 import android.net.Uri;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
-import android.view.KeyEvent;
 import android.webkit.JavascriptInterface;
 
 import org.json.JSONObject;
@@ -123,10 +121,68 @@ final class Bridge {
 
     @JavascriptInterface
     public void media(String k) {
-        int c = "next".equals(k) ? KeyEvent.KEYCODE_MEDIA_NEXT : "prev".equals(k) ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
-        AudioManager m = a.getSystemService(AudioManager.class);
-        m.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, c));
-        m.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, c));
+        Hub.ui.post(() -> Media.control(k));
+    }
+
+    // ---- widgets
+    @JavascriptInterface
+    public void watch(boolean on) {
+        Sys.watch(on);
+    }
+
+    @JavascriptInterface
+    public void listen(boolean on) {
+        Hub.ui.post(() -> Media.listen(on));
+    }
+
+    @JavascriptInterface
+    public void net(int id, String url) {
+        Net.get(id, url);
+    }
+
+    @JavascriptInterface
+    public boolean savePic(String id, String data) {
+        return Files_.savePic(id, data);
+    }
+
+    /** Clears out widget pictures that nothing has used for a week. Your own originals are never touched. */
+    @JavascriptInterface
+    public void prune(String keep) {
+        Files_.prune(keep);
+    }
+
+    @JavascriptInterface
+    public boolean link(String url) {
+        return url.startsWith("https://") && onUi(() -> go(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)), false);
+    }
+
+    // ---- the check-up
+    @JavascriptInterface
+    public boolean fresh() {
+        return System.currentTimeMillis() - Hub.freshAt < 15_000;
+    }
+
+    @JavascriptInterface
+    public String info() {
+        JSONObject o = new JSONObject();
+        try {
+            org.json.JSONArray l = new org.json.JSONArray();
+            for (android.view.Display d : Hub.app.getSystemService(android.hardware.display.DisplayManager.class).getDisplays()) {
+                android.view.Display.Mode m = d.getMode();
+                l.put(new org.json.JSONArray().put(Math.max(m.getPhysicalWidth(), m.getPhysicalHeight())).put(Math.min(m.getPhysicalWidth(), m.getPhysicalHeight())).put(Math.round(d.getRefreshRate())));
+            }
+            android.content.pm.PackageInfo w = android.webkit.WebView.getCurrentWebViewPackage();
+            o.put("screens", l).put("model", android.os.Build.MODEL).put("os", android.os.Build.VERSION.RELEASE).put("home", Hub.isHome()).put("web", w == null ? "" : w.versionName).put("music", Media.allowed());
+        } catch (Exception ignored) { }
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public String trim() {
+        Runtime.getRuntime().gc();
+        android.app.ActivityManager.MemoryInfo m = new android.app.ActivityManager.MemoryInfo();
+        Hub.app.getSystemService(android.app.ActivityManager.class).getMemoryInfo(m);
+        try { return new JSONObject().put("mb", android.os.Debug.getPss() / 1024).put("low", m.lowMemory).toString(); } catch (org.json.JSONException e) { return "{}"; }
     }
 
     @JavascriptInterface
@@ -148,6 +204,8 @@ final class Bridge {
                 case "home": go(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
                 case "role": if (Hub.isHome()) go(new Intent(Settings.ACTION_HOME_SETTINGS)); else Hub.role(a); break;
                 case "files": files(); break;
+                case "notif": notif(); break;
+                case "refresh": Hub.freshAt = System.currentTimeMillis(); if (Hub.top != null) Hub.top.build(); if (Hub.bottom != null) Hub.bottom.build(); break;
                 case "restart": restart(); break;
                 default: break;
             }
@@ -170,6 +228,12 @@ final class Bridge {
             if (go(new Intent(Intent.ACTION_VIEW).setDataAndType(root, "vnd.android.document/root").setPackage(pkg))) return;
         }
         if (!go(new Intent(Intent.ACTION_VIEW).setDataAndType(root, "vnd.android.document/root"))) Hub.trouble("There is no files app to open");
+    }
+
+    private void notif() {
+        String me = new ComponentName(Hub.app, MediaAccess.class).flattenToString();
+        if (android.os.Build.VERSION.SDK_INT >= 30 && go(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me))) return;
+        if (!go(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))) Hub.trouble("Android's notification access page would not open");
     }
 
     private void restart() {

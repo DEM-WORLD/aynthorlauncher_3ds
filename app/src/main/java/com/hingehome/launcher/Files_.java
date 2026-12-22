@@ -29,7 +29,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-/** Hands the menu its own files, the real app icons, and pictures you pick. Nothing comes from the internet. */
+/** Hands the menu its own files, the real app icons, and pictures you pick. */
 final class Files_ {
     static final LruCache<String, byte[]> icons = new LruCache<String, byte[]>(6 << 20) {
         @Override protected int sizeOf(String k, byte[] v) { return v.length; }
@@ -52,6 +52,12 @@ final class Files_ {
     static WebResourceResponse serve(Context c, Uri u) {
         String p = u.getPath() == null ? "" : u.getPath();
         try {
+            if (p.startsWith("/pic/")) {
+                java.io.File f = pic(p.substring(5));
+                byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
+                return bytes(b.length > 12 && b[0] == 'R' && b[8] == 'W' ? "image/webp" : b.length > 3 && b[1] == 'P' ? "image/png" : "image/jpeg", b);
+            }
+            if (p.startsWith("/art/") && Media.art != null) return bytes("image/jpeg", Media.art);
             if (p.startsWith("/icon/")) return bytes("image/png", icon(c, p.substring(6)));
             if (p.startsWith("/picked/")) {
                 Uri f = picks.get(Integer.parseInt(p.substring(8)));
@@ -63,8 +69,36 @@ final class Files_ {
             String t = n.endsWith(".html") ? "text/html" : n.endsWith(".js") ? "text/javascript" : n.endsWith(".woff2") ? "font/woff2" : n.endsWith(".woff") ? "font/woff" : "application/octet-stream";
             return new WebResourceResponse(t, t.startsWith("text") ? "utf-8" : null, in);
         } catch (Exception e) {
-            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+            return none();
         }
+    }
+
+    static WebResourceResponse none() {
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+    }
+
+    // ---- pictures on widgets, kept as small copies in the app's own storage
+    private static java.io.File pic(String id) {
+        if (!id.matches("[a-z0-9]{1,14}")) throw new IllegalArgumentException("name");
+        return new java.io.File(new java.io.File(Hub.app.getFilesDir(), "pic"), id);
+    }
+
+    static boolean savePic(String id, String data) {
+        try {
+            java.io.File f = pic(id);
+            f.getParentFile().mkdirs();
+            java.nio.file.Files.write(f.toPath(), android.util.Base64.decode(data, android.util.Base64.DEFAULT));
+            return true;
+        } catch (Exception e) {
+            Hub.log("picture", String.valueOf(e));
+            return false;
+        }
+    }
+
+    static void prune(String keep) {
+        java.io.File[] l = new java.io.File(Hub.app.getFilesDir(), "pic").listFiles();
+        List<String> k = java.util.Arrays.asList(keep.split(","));
+        if (l != null) for (java.io.File f : l) if (!k.contains(f.getName()) && System.currentTimeMillis() - f.lastModified() > 7L * 86_400_000) f.delete();
     }
 
     private static WebResourceResponse bytes(String t, byte[] b) {

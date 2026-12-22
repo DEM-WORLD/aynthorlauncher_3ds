@@ -33,6 +33,7 @@ final class Hub {
     static final Handler ui = new Handler(Looper.getMainLooper());
     static App app;
     static ScreenActivity top, bottom;
+    static long freshAt;                                 // when a check-up last restarted both screens
     private static boolean asked;
     private static boolean tiltOn;
     private static float bx, by, sx = 9, sy = 9;
