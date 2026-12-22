@@ -68,6 +68,18 @@ def states():
     return out
 
 
+def deaths(why):
+    """Android's own notes on why the app ever stopped."""
+    print('DEATHS', why)
+    t = sh(f'dumpsys activity exit-info {PKG}')
+    for l in t.splitlines():
+        if re.search(r'timestamp=|reason=|description=|process=', l):
+            print('  ', l.strip()[:300])
+    print(sh('logcat -d -b events | grep -E "am_(crash|anr|kill|proc_died|proc_start|low_memory|wtf|home)|wm_(home|crash)" | grep -iE "hinge|webview|low_mem" | tail -25')[:4000])
+    print(sh('logcat -d -b crash | tail -60')[:5000])
+    print(sh('logcat -d -b system -b main | grep -iE "preferred activit|ANR in|Reason:|F DEBUG|Watchdog|lowmemorykiller|EGL_|eglSwap|hinge.*(died|crash|kill)" | tail -30')[:5000], flush=True)
+
+
 def state():
     s = states()
     return s[-1] if s else {}
@@ -189,6 +201,8 @@ for i in range(8):
     if not until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 20):
         stuck += 1
         print('   home', i + 1, resumed(), sh('dumpsys activity activities | grep -E "ResumedActivity|mFocusedApp" | head').strip()[:600])
+if stuck:
+    deaths('after Home')
 check('Home clears both screens 8 more times', not stuck, f'{stuck} stuck; asked again {log().count("asking again")} times')
 
 # sleep
@@ -397,6 +411,7 @@ open(f'{OUT}/demos.log', 'w').write(log())
 open(f'{OUT}/logcat.txt', 'w').write(adb('logcat', '-d', '-t', '4000'))
 good = sum(o for _, o in results)
 print(f'{good} of {len(results)}')
+deaths('at the end')
 print('ANRFILE', sh("grep -A45 '\"main\"' $(ls -t /data/anr/* | head -1) | head -60")[:5000])
 print('ANR', sh('dumpsys activity lastanr | head -40')[:3000])
 print('STACK', sh('am stack list')[:3000])
