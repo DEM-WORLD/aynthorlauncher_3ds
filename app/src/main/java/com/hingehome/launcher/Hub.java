@@ -126,6 +126,35 @@ final class Hub {
         }
     }
 
+    // ---- after waking, Android sometimes gives neither window the buttons. Then they go nowhere until a touch
+    private static long wokeAt;
+    private static int noFocus;
+
+    static void guard() {
+        wokeAt = System.currentTimeMillis();
+        noFocus = 0;
+        ui.removeCallbacks(focus);
+        ui.postDelayed(focus, 1500);
+    }
+
+    private static final Runnable focus = new Runnable() {
+        @Override
+        public void run() {
+            if (System.currentTimeMillis() - wokeAt > 25_000 || !awake()) return;
+            ui.postDelayed(this, 1500);
+            android.app.KeyguardManager k = app.getSystemService(android.app.KeyguardManager.class);
+            boolean t = top != null && top.shown, b = bottom != null && bottom.shown;
+            // an app on either screen may rightly have them, and so may the lock screen
+            if (k.isKeyguardLocked() || !t || (!b && secondDisplay(app) != null)) { noFocus = 0; return; }
+            if (top.hasWindowFocus() || (b && bottom.hasWindowFocus())) { noFocus = 0; return; }
+            if (++noFocus < 2) return;
+            log("hub", "no window has the buttons, taking them back (" + noFocus + ")");
+            if (noFocus == 2) trouble("The buttons had gone quiet after waking, so the menu took them back");
+            home("top", true);
+            if (b) ui.postDelayed(() -> home("bot", true), 250);
+        }
+    };
+
     static void ensureBottom(Activity from) {
         ui.postDelayed(() -> { if (bottom == null && top != null && secondDisplay(app) != null) home("bot", true); }, 700);
     }
@@ -194,7 +223,7 @@ final class Hub {
             public void onReceive(Context c, Intent i) {
                 String s = String.valueOf(i.getAction());
                 if (s.equals(Intent.ACTION_SCREEN_OFF)) { Keys.reset(); all(msg("sleep", null)); }
-                else if (s.equals(Intent.ACTION_SCREEN_ON)) { all(msg("wake", null)); status(); }
+                else if (s.equals(Intent.ACTION_SCREEN_ON)) { all(msg("wake", null)); status(); guard(); }
                 else status();
             }
         }, f);
