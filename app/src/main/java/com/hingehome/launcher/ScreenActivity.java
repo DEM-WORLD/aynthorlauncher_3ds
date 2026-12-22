@@ -131,13 +131,19 @@ public abstract class ScreenActivity extends Activity {
         js("self.demNative&&demNative(" + o + ")");
     }
 
-    /** Asks the page if it is alive. Two silences in a row, and the screen is rebuilt. */
+    /** Asks the page if it is alive. After twenty seconds of silence the screen is rebuilt. */
     final Runnable beat = new Runnable() {
         @Override
         public void run() {
             ui.postDelayed(this, 5000);
-            if (!shown || web == null || System.currentTimeMillis() - built < 12_000) return;
-            if (missed >= 2) {
+            long age = System.currentTimeMillis() - built;
+            if (!shown || web == null || age < 12_000) return;
+            if (!ready) {
+                // still starting. Give it a full minute before trying again
+                if (age > 60_000) { Hub.log(mode, "never started, rebuilding"); build(); }
+                return;
+            }
+            if (missed >= 4) {
                 Hub.log(mode, "stopped answering, rebuilding");
                 build();
                 Hub.trouble("The " + ("bot".equals(mode) ? "bottom" : "top") + " screen stopped answering, so it was rebuilt");

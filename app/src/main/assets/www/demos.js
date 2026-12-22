@@ -145,20 +145,21 @@ let dark=false;                                                         // is th
 
 // ---------- what is in the menu, and what the controller is on
 const APPS={};START().flatMap(t=>t?t.f?t.f:[t]:[]).forEach(t=>{if(t&&(t.i||t.v))APPS[t.i||'settings']=t});APPS.settings.d='Look, colors, repair and more';
-const mine=APPS.settings,readApps=()=>{for(const k in APPS)delete APPS[k];for(const a of N('apps')||[])APPS[a.i]={n:a.n,d:a.d,i:a.i};APPS.settings=mine};if(APP){mine.n='DEM//OS';readApps()}
+const mine=APPS.settings,// Android can hand back an empty list while it is busy. That must never clear the menu, so it is ignored
+readApps=()=>{const l=N('apps')||[];if(!l.length&&Object.keys(APPS).some(k=>APPS[k].real))return false;for(const k in APPS)delete APPS[k];for(const a of l)APPS[a.i]={n:a.n,d:a.d,i:a.i,real:1};APPS.settings=mine;return l.length>0};if(APP){mine.n='DEM//OS';readApps()}
 const firstMenu=()=>APP?pad(Object.values(APPS).sort((a,b)=>a.n.localeCompare(b.n)).map(a=>({...a})),24):START(),iconURL=i=>APP?'icon/'+encodeURIComponent(i):`icons/${i}.webp`;
 const pack=l=>l.map(t=>!t?0:t.s?{s:t.s}:t.f?{n:t.n,f:pack(t.f)}:{i:t.i||'settings',...(t.on?{on:t.on}:{}),...(APP&&t.b?{b:1}:{})});
 const unpack=(l,seen,deep)=>(Array.isArray(l)?l:[]).map(t=>{if(!t||typeof t!=='object')return null;if(t.s)return STICK[t.s]?{s:t.s}:null;if(t.f)return deep?null:{n:String(t.n||'Folder').replace(/[<>&"]/g,'').slice(0,20)||'Folder',f:pad(unpack(t.f,seen,1),15)};const a=APPS[t.i];if(!a||seen.has(t.i))return null;seen.add(t.i);return{...a,...(OPT.defOn.includes(t.on)?{on:t.on}:{}),...(APP&&t.b?{b:1}:{})}});
 let hid=[];                                                             // apps hidden on purpose
 // every app must be either on the menu or in the hidden list. Anything missing is put back
-let fresh_=false;const rescue=()=>{const seen=new Set(),go=l=>l.forEach(t=>{if(!t)return;t.f?go(t.f):t.s||seen.add(t.i||'settings')});go(slots);hid.forEach(i=>seen.add(i));let n=0;for(const i in APPS)if(!seen.has(i)){const j=slots.indexOf(null);const c={...APPS[i],...(APP&&fresh_?{b:1}:{})};j<0?slots.push(c):slots[j]=c;n++}return n};
+let fresh_=false,appsLate=false;const rescue=()=>{const seen=new Set(),go=l=>l.forEach(t=>{if(!t)return;t.f?go(t.f):t.s||seen.add(t.i||'settings')});go(slots);hid.forEach(i=>seen.add(i));let n=0;for(const i in APPS)if(!seen.has(i)){const j=slots.indexOf(null);const c={...APPS[i],...(APP&&fresh_?{b:1}:{})};j<0?slots.push(c):slots[j]=c;n++}return n};
 // each app exactly once: a second copy is removed, a missing one is put back
 const audit=()=>{const seen=new Set(hid);let n=0;const go=l=>l.forEach((t,i)=>{if(!t)return;if(t.f)return go(t.f);if(t.s)return;const k=t.i||'settings';if(seen.has(k)){l[i]=null;n++}else seen.add(k)});go(slots);return n+rescue()};
 let slots=firstMenu(),dir=null,sel=0,dsel=0,q=-1,lastDir=null;           // q: which button of the top row, or -1 when in the icons
-let mver=0,sver=0;const saveMenu=()=>{mver++;if(!TOPW)store.set('menu',{slots:pack(slots),hid})};
+let mver=0,sver=0;const saveMenu=()=>{mver++;if(!TOPW&&!(APP&&Object.keys(APPS).length<2))store.set('menu',{slots:pack(slots),hid})};
 // bring over looks saved in the earlier preview, once
 if(!store.get('set'))try{const o=JSON.parse(localStorage.getItem('hingemix1'));if(o){const f=v=>({...v,st:v.ink?'ink':'mix',mono:!!v.ink,mark:!!v.ink});store.set('set',{...f(o),saves:(o.saves||[]).map(v=>v&&v.look?{name:v.name,look:f(v.look)}:null)})}}catch(e){}
-let s=clean(store.get('set'));{const m=store.get('menu');if(m&&Array.isArray(m.slots)){const seen=new Set();hid=(Array.isArray(m.hid)?m.hid:[]).filter(i=>APPS[i]&&i!=='settings');hid.forEach(i=>seen.add(i));slots=pad(unpack(m.slots,seen),24)}LOG=(Array.isArray(store.get('log'))?store.get('log'):[]).filter(e=>e&&typeof e.m==='string').slice(0,40);fresh_=!!m;const n=rescue();if(m&&n)log(APP?`${n} new app${n>1?'s':''} on the menu`:`Put back ${n} missing app${n>1?'s':''}`);fresh_=false}
+let s=clean(store.get('set'));{const m=store.get('menu');if(m&&Array.isArray(m.slots)){const seen=new Set();hid=(Array.isArray(m.hid)?m.hid:[]).filter(i=>APPS[i]&&i!=='settings');hid.forEach(i=>seen.add(i));slots=pad(unpack(m.slots,seen),24)}LOG=(Array.isArray(store.get('log'))?store.get('log'):[]).filter(e=>e&&typeof e.m==='string').slice(0,40);fresh_=!!m;const n=rescue();if(APP&&Object.keys(APPS).length<2)appsLate=true;if(m&&n)log(APP?`${n} new app${n>1?'s':''} on the menu`:`Put back ${n} missing app${n>1?'s':''}`);fresh_=false}
 if(clean.bad)log(`Fixed ${clean.bad} damaged setting${clean.bad>1?'s':''}`,1);
 let keepT;const keep=()=>{sver++;if(TOPW)return;clearTimeout(keepT);keepT=setTimeout(()=>{if(!store.set('set',s))toast('Those pictures are too big to remember after a restart.')},250)};
 const run_={top:null,bot:null};                                         // apps that are open right now
@@ -228,7 +229,7 @@ function measure(){if(top_.clientWidth)top_.style.setProperty('--u',top_.clientW
  cellsAt=g($('cells'),$('grid'));const b=$('cells'),v=inB($('grid'));R.tray=[(b.offsetLeft+b.offsetWidth/2)*k,v[1]-v[3]+(b.offsetTop+b.offsetHeight/2)*k,b.offsetWidth/2*k,b.offsetHeight/2*k];
  if(dir){fcellsAt=g($('fcells'),$('fgrid'));const c=$('fcells'),w=inB($('fgrid'));R.fpan=[(c.offsetLeft+c.offsetWidth/2)*k,w[1]-w[3]+(c.offsetTop+c.offsetHeight/2)*k,c.offsetWidth/2*k,c.offsetHeight/2*k];R.back=inB($('back'))}
  R.row=TOPROW().map(i=>inB(typeof i==='number'?$('quick').children[i]:$(i)));R.opt=inB($('opt'));R.open=inB($('open'));R.next=[318,135,23,23];R.prev=[2,135,23,23];if(!$('sheet').hidden)R.sheet=inB($('acts'));sizes();aim()}
-let autoK=1;function sizes(){const dpr=devicePixelRatio||1,m=s.res*autoK,w=TOPW?620:Math.round(Math.min(1240,bot.clientWidth*dpr)*m),v=Math.round(Math.min(1920,top_.clientWidth*dpr)*m);if(B&&w)B.size(w,Math.round(w*1080/1240));if(A&&A.g&&v&&!(s.free&&run_.top))A.size(v,Math.round(v*9/16))}
+const DBG=APP&&N('debug')===true;let autoK=DBG?.5:1;function sizes(){const dpr=devicePixelRatio||1,m=s.res*autoK,w=TOPW?620:Math.round(Math.min(1240,bot.clientWidth*dpr)*m),v=Math.round(Math.min(1920,top_.clientWidth*dpr)*m);if(B&&w)B.size(w,Math.round(w*1080/1240));if(A&&A.g&&v&&!(s.free&&run_.top))A.size(v,Math.round(v*9/16))}
 const scr=el=>el.scrollLeft*320/bot.clientWidth;
 function aim(jump){let c,h;if(q>=0){const e=R.row&&R.row[q];if(!e)return;const o=scr(view());c=[e[0]+o,e[1]];h=15.5}else{c=(dir?fcellsAt:cellsAt)[at()];if(!c)return;h=c[2]*1.12}if(drag)return;for(const[z,v]of[[L.x,c[0]],[L.y,c[1]],[L.x2,c[0]],[L.y2,c[1]],[L.x3,c[0]],[L.y3,c[1]],[L.w,h]])jump?z.set(v):z.t=v}
 // ---------- the bottom screen. Still parts are drawn once and kept; each frame only touches what moves
@@ -353,7 +354,7 @@ const drawn=(k,f)=>{if(frozen[k])return;f();pend[k]=0};
 function tick(now){raf=0;const real=Math.max(0,now-prev)/1000,dt=Math.min(.034,real)*s.spd;prev=now;if(document.hidden||asleep||!ok()||(A&&!A.F&&!run_.top)||!B.F||(A&&A.g.isContextLost())||B.g.isContextLost())return;
  try{const t0=now_();frames++;let mv=false;const n=Math.max(1,Math.ceil(dt/.006));for(const z of springs){let m;for(let i=0;i<n;i++)m=z.step(dt/n);if(m)mv=true;else if(z.v!==z.t)z.set(z.t);if(!isFinite(z.v)){z.set(isFinite(z.t)?z.t:0);log('A movement value broke and was reset',1)}}
  if(launch){launch.t+=Math.min(.12,real)*(s.launch&&!still?1:4);mv=true;if(launch.t>1.05&&!APP)opened();else if(APP)launch.t=Math.min(launch.t,1.05)}
- const busy=run_.top||run_.bot,idle=(now-lastTouch)/1000,target=!s.idle||still||busy||idle>30?0:1;sway+=(target-sway)*Math.min(1,dt*1.5);if((sway<.01&&!target)||run_.top)sway=0;
+ const busy=run_.top||run_.bot,idle=(now-lastTouch)/1000,target=!s.idle||DBG||still||busy||idle>30?0:1;sway+=(target-sway)*Math.min(1,dt*1.5);if((sway<.01&&!target)||run_.top)sway=0;
  const li=-.95+tiltX.v*.9,ly=-.8+tiltY.v*.5,m=Math.hypot(li,ly);look_.light=[li/m,ly/m];
  const dr=s.move==='drift'&&sway>0,beat=now-lastT>30;if(mv||dirtyB||(dr&&beat)){dirtyB=false;drawn('bot',()=>{drawB();if(set.on)mini()})}if(mv||dirtyT||((sway>0||dr)&&beat&&!(set.on&&!dr))){dirtyT=false;lastT=now;if(A)drawn('top',()=>drawT(now))}
  ms=ms*.9+(now_()-t0)*.1;pace(real,mv);if(s.fps)$('fps').textContent=`${ms.toFixed(1)} ms a frame, ${(A||B).W}\u00d7${(A||B).H}`;
@@ -369,7 +370,10 @@ function surface(k){const id=k==='top'?'g1':'g2',old=$(id),c=document.createElem
 function restart(k,why){if(!need(k)){if(why)send({k:'restart',why});return}const g=k==='top'?A:B;try{g&&g.free();const x=g&&g.g.getExtension('WEBGL_lose_context');x&&!g.g.isContextLost()&&x.loseContext()}catch(e){}frozen[k]=0;pend[k]=0;if(!surface(k))return;made={};SP.length=0;uploads();parts();walls();faces();measure();aim(true);if(why)log(`Restarted the ${k==='top'?'top':'bottom'} screen: it ${why}`);ready();wake()}
 function redraw(why){for(const k of['top','bot'])if(need(k))restart(k);if(BOTW)send({k:'restart',why:''});log(why||'Rebuilt both screens')}
 // The watchdog: a screen that was asked to draw and has not for two seconds is stuck
-setInterval(()=>{if(document.hidden||asleep||!s.fix)return;const n=now_();if(!raf&&(pend.top||pend.bot)&&ok()&&!(A&&A.g.isContextLost())&&!B.g.isContextLost())wake();for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k))continue;if(pend[k]&&n-pend[k]>2000){if(g&&g.g.isContextLost()){if(n-pend[k]>3500)restart(k,'lost its graphics memory');continue}restart(k,'stopped answering')}}
+let beatAt=0;const last_={top:-1e9,bot:-1e9};
+setInterval(()=>{const n=now_(),late=n-beatAt>1700;beatAt=n;if(document.hidden||asleep||!s.fix)return;
+ // if this check itself is late, the whole device is busy, not stuck: give both screens a fresh start on the clock
+ if(late){for(const k of['top','bot'])if(pend[k])pend[k]=n;return}if(!raf&&(pend.top||pend.bot)&&ok()&&!(A&&A.g.isContextLost())&&!B.g.isContextLost())wake();for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k)||n-last_[k]<8000)continue;if(pend[k]&&n-pend[k]>2000){if(g&&g.g.isContextLost()){if(n-pend[k]>3500)restart(k,'lost its graphics memory');continue}last_[k]=n;restart(k,'stopped answering')}}
  if(drag&&!ptr){drop();log('Let go of an icon that was stuck to the cursor')}
  if(launch&&n-launch.at>6000){log('An app took too long to open, so the menu let go',1);launch=null;for(const e of[top_,bot])e.classList.remove('busy');wake()}},1000);
 // Errors: log it, tidy up, carry on. Three in a minute turns on Safe mode so the launcher always comes back
@@ -590,7 +594,7 @@ const mx=$('mini').getContext('2d');function mini(){const w=$('mini').width,h=$(
 // ---------- two windows, one menu
 // The bottom window decides everything. The top window is told what is picked, how it looks and what is being opened.
 function send(m){if(MODE==='top'||MODE==='bot')N('post',JSON.stringify(m))}const clip=t=>APP?(N('copy',t),Promise.resolve()):navigator.clipboard.writeText(t);
-const DBG=APP&&N('debug')===true;let shareT=0,sentS=-1,sentM=-1,sentA='',picked=null;
+let shareT=0,sentS=-1,sentM=-1,sentA='',picked=null;
 function share(){if(!BOTW||shareT)return;shareT=setTimeout(()=>{shareT=0;if(sentS!==sver){sentS=sver;send({k:'set',s})}if(sentM!==mver){sentM=mver;send({k:'menu',slots:pack(slots),hid})}const a=JSON.stringify({k:'at',sel,dsel,q,dir:dir?slots.indexOf(dir):-1,set:set.on,tn:set.on?$('tipn').textContent:'',th:set.on?$('tiph').textContent:''});if(a!==sentA){if(DBG)N('log','state '+JSON.stringify(self.dem?self.dem.st():{}));sentA=a;send(JSON.parse(a))}},0)}
 const find=i=>{let r=null;each(t=>{if((t.i||'')===i&&!r)r=t});return r||(APPS[i]?{...APPS[i]}:null)};
 const ago=t=>{const m=(Date.now()-t)/60000;return m<1?'Just now':m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'},dur=t=>{const m=Math.round(t/60000);return m<60?m+' min':(m/60).toFixed(1)+' h'};
@@ -611,11 +615,13 @@ let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.
  if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();return}
  if(m.e==='sleep'){if(!slept){slept=1;for(const k of['top','bot'])if(!TOPW)tally(k)}return}
  if(m.e==='wake'){slept=0;pend.top=pend.bot=0;for(const k of['top','bot'])if(run_[k])since[k]=now_();ready();wake();if(BOTW)setTimeout(()=>{if(run_.bot&&s.wake_==='menu'){log('Woke up: put the menu back on the bottom screen');N('home','bot')}else if(!run_.bot&&!N('isShown','bot')){log('Another app was on the bottom screen after sleep, so the menu came back',1);N('home','bot')}},900);return}
- if(m.e==='apps'){if(TOPW)return;readApps();const seen=new Set(hid.filter(i=>APPS[i]));hid=[...seen];const p=pack(slots);dir=null;slots=pad(unpack(p,seen),24);fresh_=true;const n=rescue();fresh_=false;if(n)log(`${n} new app${n>1?'s':''} on the menu`);load();build('grid');return}
+ if(m.e==='apps'){if(TOPW)return;if(!readApps())return;const seen=new Set(hid.filter(i=>APPS[i]));hid=[...seen];const sv_=appsLate&&store.get('menu'),p=sv_&&sv_.slots?sv_.slots:pack(slots);appsLate=false;dir=null;slots=pad(unpack(p,seen),24);fresh_=true;const n=rescue();fresh_=false;if(n)log(`${n} new app${n>1?'s':''} on the menu`);load();build('grid');return}
  if(m.e==='picked'){const f=picked;picked=null;if(f&&m.url)fetch(m.url).then(r=>r.blob()).then(b=>f(new File([b],m.name||'file',{type:b.type}))).catch(()=>toast('That file could not be read.'));return}
  if(m.e==='status')return status(m);if(m.e==='trouble')return log(m.m,1);if(m.e==='panic'){tidy();redraw('L and R were held, so both screens restarted');return}
  if(m.e==='tilt'&&s.tilt&&!still){tiltX.t=cl(m.x,-1,1);tiltY.t=cl(m.y,-1,1);if(!raf&&sway>0)wake();return}};
 self.demBeat=()=>1;
+// started before Android could list the apps: ask again until it can, and leave the saved menu alone until then
+if(appsLate)(function again(n){setTimeout(()=>{demNative({e:'apps'});if(Object.keys(APPS).length<2&&n<30)again(n+1)},1000)})(0);
 function status(m){const b=$('dev').querySelector('.bat');b.style.setProperty('--bat',m.bat+'%');b.classList.toggle('chg',!!m.chg);b.classList.toggle('low',m.bat<=15&&!m.chg);$('dev').querySelector('.wifi').textContent=m.net;[...$('dev').querySelectorAll('.stat svg:first-child rect')].forEach((r,i)=>r.setAttribute('opacity',i<m.sig?1:.28))}
 // ---------- the five shortcut buttons
 function quick(n){if(n==='Search')return search(),true;if(n==='Recent apps')return set.open('recent'),true;if(n==='Play log')return set.open('plays'),true;
