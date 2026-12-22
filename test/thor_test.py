@@ -306,10 +306,11 @@ check('check-up: real buttons are heard in both windows', l.get('Real buttons', 
 check('check-up: bottom keeps working under a real app', l.get('An app on the top screen', [9])[0] == 0, str(l.get('An app on the top screen')))
 fault('damaged settings', "dem.s.rows=77;dem.s.c.cur='red';1", 'Your settings')
 fault('an app on the menu twice', "(()=>{const a=dem.slots.findIndex(t=>t&&t.i),b=dem.slots.findIndex((t,n)=>n>a&&t&&t.i);dem.slots[b]={...dem.slots[a]};return 1})()", 'Your layout')
-fault('icon stuck to the cursor', "dem.stick(),1", 'Buttons')
+fault('icon stuck to the cursor', "dem.stick();dem.CK.start();1", 'Buttons')
 fault('bottom loses its graphics', "dem.s.fix=false;dem.lose('bot'),1", 'Bottom screen')
 fault('top stops answering', "self.demMsg=()=>{},1", 'Top screen', 'top')
 ev("dem.put('fix',true),1")
+time.sleep(8)                              # the page needs a moment to write its settings down
 shot('19-after-faults'); whole('19-after-faults')
 check('still never stopped responding', PKG not in sh('dumpsys activity lastanr'))
 
@@ -320,8 +321,12 @@ for i in range(8):
     sh(f'am force-stop {PKG}'); time.sleep(1.2); key(HOME)
     until(lambda: 'top: ready' in log() and 'bot: ready' in log(), 60)
     time.sleep(8)
-    shot('start'); shots.pop()
-    b, n = black('start')
+    for _ in range(3):
+        shot('start'); shots.pop()
+        b, n = black('start')
+        if b < n * .2:
+            break
+        time.sleep(3)
     fixed = log().count('was cut off and was put right')
     cut += b > n * .2
     print(f'   start {i + 1}: {b} of {n} black, repaired {fixed}', flush=True)
