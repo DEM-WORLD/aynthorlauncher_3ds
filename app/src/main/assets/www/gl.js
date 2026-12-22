@@ -100,7 +100,7 @@ class Glass{
  snap(){const g=this.g,F=this.F;g.disable(g.BLEND);const go=(k,s,d)=>{this.to(d);this.draw(k,[0,0,d.w,d.h],{uT:s.t,uPx:[(k==='up'?.5:1)/s.w,(k==='up'?.5:1)/s.h]})};
   this.blit(F[0],F[1]);go('down',F[1],F[2]);go('down',F[2],F[3]);go('down',F[3],F[4]);go('up',F[4],F[6]);go('down',F[4],F[5]);go('down',F[5],F[8]);go('up',F[8],F[7]);g.enable(g.BLEND);this.to(F[0])}
  begin(){this.bk='';this.to(this.F[0])}
- end(){this.blit(this.F[0],null)}
+ end(){const g=this.g;g.disable(g.BLEND);this.to(null);this.draw('copy',[0,0,this.W,this.H],{uT:this.F[0].t});g.enable(g.BLEND)}
  img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
  // a hand-drawn picture around its middle
  hand(t,x,y,w,h,o={}){const u=this.u,m=(w+h)*.12+2;this.draw('hand',[(x-w-m)*u,(y-h-m)*u,(w+m)*2*u,(h+m)*2*u],{uT:t,uA:o.a??1,uRot:o.rot||0,uRev:o.rev??1,uC:[x*u,y*u],uS2:[w*u,h*u]})}

@@ -192,7 +192,8 @@ anr = sh('ls /data/anr 2>/dev/null')
 check('never stopped responding', PKG not in sh('dumpsys activity lastanr') , anr.strip()[:200])
 
 # take the second screen away and give it back
-sh('settings delete global overlay_display_devices'); time.sleep(8)
+sh('settings delete global overlay_display_devices'); time.sleep(4); key(HOME)
+until(lambda: 'one: ready' in log(), 40); time.sleep(8)
 shot('10-one-screen')
 check('works with one screen', 'one: ready' in log())
 sh('settings put global overlay_display_devices "1240x1080/420,should_show_system_decorations"'); time.sleep(3); key(HOME)
