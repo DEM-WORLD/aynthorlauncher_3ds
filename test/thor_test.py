@@ -322,6 +322,12 @@ def fault(name, hurt, want, where='bot'):
 l = lines()
 check('check-up: real buttons are heard in both windows', l.get('Real buttons', [9])[0] == 0, str(l.get('Real buttons')))
 check('check-up: bottom keeps working under a real app', l.get('An app on the top screen', [9])[0] == 0, str(l.get('An app on the top screen')))
+# started while a real app is open: it goes to the background first
+sh('am start --display 0 -a android.settings.SETTINGS'); until(lambda: PKG not in resumed().get(0, PKG), 20); time.sleep(3)
+old = ev("JSON.parse(localStorage.getItem('demos1.done')).num")
+ev("dem.CK.start(),1"); time.sleep(5)
+check('check-up: runs with an app open, by putting it in the background', until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3) and ev("JSON.parse(localStorage.getItem('demos1.done')).num") == (old or 0) + 1, str(old))
+time.sleep(2); key(A, second); time.sleep(3)
 fault('damaged settings', "dem.s.rows=77;dem.s.c.cur='red';1", 'Your settings')
 fault('an app on the menu twice', "(()=>{const a=dem.slots.findIndex(t=>t&&t.i),b=dem.slots.findIndex((t,n)=>n>a&&t&&t.i);dem.slots[b]={...dem.slots[a]};return 1})()", 'Your layout')
 fault('icon stuck to the cursor', "dem.stick();dem.CK.start();1", 'Buttons')
