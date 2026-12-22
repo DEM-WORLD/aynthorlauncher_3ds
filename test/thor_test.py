@@ -280,6 +280,37 @@ key(A, second)
 check('A closes it on both', until(lambda: ev("document.getElementById('ckt').hidden", 'top') is True and ev('dem.CK.on') is False, 15))
 s0 = state().get('sel'); key(RIGHT, second); key(RIGHT, second)
 check('buttons work after the check-up', until(lambda: state().get('sel') != s0), str(state().get('sel')))
+
+
+# break it on purpose, then see that the check-up finds it and puts it right
+def lines():
+    try:
+        return {x[0]: x[1:] for x in json.loads(ev("JSON.stringify(JSON.parse(localStorage.getItem('demos1.done')).lines)"))}
+    except Exception as e:
+        return {'none': [2, repr(e)]}
+
+
+def fault(name, hurt, want, where='bot'):
+    ev(hurt, where)
+    ev("dem.CK.start(),1"); time.sleep(5)
+    until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3)
+    l = lines()
+    check(f'check-up repairs: {name}', l.get(want, [9])[0] == 1, str(l.get(want)))
+    print('     ', {k: v for k, v in l.items() if v[0] and k not in (want, 'Speed')}, flush=True)
+    time.sleep(2); key(A, second); time.sleep(3)
+    return l
+
+
+l = lines()
+check('check-up: real buttons are heard in both windows', l.get('Real buttons', [9])[0] == 0, str(l.get('Real buttons')))
+check('check-up: bottom keeps working under a real app', l.get('An app on the top screen', [9])[0] == 0, str(l.get('An app on the top screen')))
+fault('damaged settings', "dem.s.rows=77;dem.s.c.cur='red';1", 'Your settings')
+fault('an app on the menu twice', "(()=>{const a=dem.slots.findIndex(t=>t&&t.i),b=dem.slots.findIndex((t,n)=>n>a&&t&&t.i);dem.slots[b]={...dem.slots[a]};return 1})()", 'Your layout')
+fault('icon stuck to the cursor', "dem.stick(),1", 'Buttons')
+fault('bottom loses its graphics', "dem.s.fix=false;dem.lose('bot'),1", 'Bottom screen')
+fault('top stops answering', "self.demMsg=()=>{},1", 'Top screen', 'top')
+ev("dem.put('fix',true),1")
+shot('19-after-faults'); whole('19-after-faults')
 check('still never stopped responding', PKG not in sh('dumpsys activity lastanr'))
 
 # starting over and over: some web views cut a screen's picture off about one start in six

@@ -105,7 +105,7 @@ class Glass{
  // Some web views let one window's clip area leak onto another window's surface, which leaves part of the picture black.
  // So now and then: paint the whole surface almost black, ask for its corners, and put the picture straight back. The answer is picked up on a later call, so nothing ever waits for it.
  // Gives 1 when a cut-off surface was found and made anew, -1 when that keeps happening
- inspect(){const g=this.g,W=this.W,H=this.H,q=this.q;let r=0;if(q){if(g.clientWaitSync(q,0,0)===g.TIMEOUT_EXPIRED)return 0;g.deleteSync(q);this.q=null;const p=new Uint8Array(16);g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,p);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);
+ inspect(){const g=this.g,W=this.W,H=this.H,q=this.q;let r=0;if(q){if(g.clientWaitSync(q,0,0)===g.TIMEOUT_EXPIRED)return 0;g.deleteSync(q);this.q=null;this.seen=(this.seen||0)+1;const p=new Uint8Array(16);g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.getBufferSubData(g.PIXEL_PACK_BUFFER,0,p);g.bindBuffer(g.PIXEL_PACK_BUFFER,null);
    if([0,4,8,12].every(i=>p[i]<9&&p[i+1]>9&&p[i+1]<15&&p[i+2]>15&&p[i+2]<22))this.cuts=0;else{this.cuts=(this.cuts||0)+1;this.cv.width=W+2;this.cv.height=H+2;this.cv.width=W;this.cv.height=H;r=1;if(this.cuts>5){this.cuts=0;return-1}}}
   if(!this.pk){this.pk=g.createBuffer();g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);g.bufferData(g.PIXEL_PACK_BUFFER,16,g.STREAM_READ)}else g.bindBuffer(g.PIXEL_PACK_BUFFER,this.pk);
   this.to(null);g.clearColor(0,0,0,1);g.clear(g.COLOR_BUFFER_BIT);this.draw('img',[0,0,W,H],{uT:this.blank,uUV:[0,0,1,1],uCol:[6/255,12/255,18/255,1],uFlat:1,uR:0,uA:1,uClip:[-1e4,1e4]});
