@@ -199,13 +199,19 @@ key(DOWN, second); key(RIGHT, second)
 check('buttons work after sleep', until(lambda: state().get('sel') != s0), str(state().get('sel')))
 
 # the lid, over and over
+def spot():
+    """The chosen icon and the chosen button in the bar: Up from the top line goes to the bar."""
+    t = state()
+    return t.get('sel'), t.get('q')
+
+
 dead = 0
 for i in range(8):
     key(223, wait=2 + i % 3); key(224, wait=.6); sh('wm dismiss-keyguard'); time.sleep(3)
     for d in (second, 0):
-        s0 = state().get('sel')
-        key(DOWN if i % 2 else UP, d, .5); key(RIGHT if (s0 or 0) < 8 else LEFT, d, .5)
-        if not until(lambda: state().get('sel') != s0, 14):
+        s0 = spot()
+        key(DOWN if i % 2 else UP, d, .5); key(RIGHT if (s0[0] or 0) < 8 else LEFT, d, .5)
+        if not until(lambda: spot() != s0, 14):
             dead += 1
             print(f'   wake {i + 1}, screen {d}: buttons dead at {s0}, load', sh('cat /proc/loadavg').strip())
             print('  ', sh('dumpsys window displays | grep -E "mCurrentFocus|mFocusedApp|mTopFocusedDisplayId"').strip().replace(chr(10), ' ; ')[:700])
