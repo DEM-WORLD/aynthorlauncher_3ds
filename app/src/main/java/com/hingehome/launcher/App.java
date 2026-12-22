@@ -23,6 +23,8 @@ public class App extends Application {
                     .putString("last", String.valueOf(e)).commit();
             if (old != null) old.uncaughtException(thread, e);
         });
+        // lets the emulator test look inside; never on in normal use
+        if (android.util.Log.isLoggable(Hub.TAG, android.util.Log.VERBOSE)) android.webkit.WebView.setWebContentsDebuggingEnabled(true);
         Hub.start(this);
     }
 }
