@@ -23,7 +23,11 @@ def check(name, ok, more=''):
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{more}]' if more else ''), flush=True)
 
 
+shots = []
+
+
 def shot(n):
+    shots.append(n)
     with open(f'{OUT}/{n}.png', 'wb') as f:
         f.write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
 
@@ -52,11 +56,11 @@ def state():
 def resumed():
     """What is in front on each screen."""
     d, cur = {}, None
-    for l in sh('dumpsys activity activities').splitlines():
-        m = re.match(r'\s*Display #(\d+)', l)
+    for l in sh('am stack list').splitlines():
+        m = re.search(r'displayId=(\d+)', l)
         if m:
             cur = int(m[1])
-        m = re.search(r'\bResumedActivity: ActivityRecord\{\S+ \S+ (\S+)', l)
+        m = re.search(r'visible=true.*topActivity=ComponentInfo\{(\S+?)\}', l)
         if m and cur is not None and cur not in d:
             d[cur] = m[1]
     return d
@@ -203,5 +207,24 @@ open(f'{OUT}/demos.log', 'w').write(log())
 open(f'{OUT}/logcat.txt', 'w').write(adb('logcat', '-d', '-t', '4000'))
 good = sum(o for _, o in results)
 print(f'{good} of {len(results)}')
+print('ANR', sh('dumpsys activity lastanr | head -40')[:3000])
+print('STACK', sh('am stack list')[:3000])
+seen = set()
+for l in log().splitlines():
+    if 'state {' not in l and l not in seen:
+        seen.add(l)
+        print('LOG', l[:400])
+try:
+    import base64
+    import io
+    from PIL import Image
+    for n in shots:
+        im = Image.open(f'{OUT}/{n}.png').convert('RGB')
+        im.thumbnail((1000, 1000))
+        b = io.BytesIO()
+        im.save(b, 'JPEG', quality=62)
+        print('SHOT', n, base64.b64encode(b.getvalue()).decode())
+except Exception as e:
+    print('no pictures', e)
 open(f'{OUT}/summary.txt', 'w').write('\n'.join(('ok   ' if o else 'FAIL ') + n for n, o in results))
 sys.exit(0 if good == len(results) else 1)
