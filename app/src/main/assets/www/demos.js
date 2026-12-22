@@ -374,7 +374,7 @@ function redraw(why){for(const k of TOPW?['top']:['top','bot'])if(need(k))restar
 // The watchdog: a screen that was asked to draw and has not for two seconds is stuck
 // A screen whose picture is cut off is found and put right: often just after starting or waking, now and then after that
 let lookTill=now_()+20000,lookAt=0;const lookSoon=()=>lookTill=now_()+20000;
-function inspect(n){if(n>lookTill&&n-lookAt<10000)return;lookAt=n;for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k)||!g||g.host||!g.F||frozen[k]||(k==='top'?coveredT():covered())||g.g.isContextLost())continue;const r=g.heal();if(r>0)log(`The ${k==='top'?'top':'bottom'} screen was cut off and was put right`);else if(r<0)restart(k,'kept being cut off')}}
+function inspect(n){if(n>lookTill&&n-lookAt<30000)return;lookAt=n;for(const k of['top','bot']){const g=k==='top'?A:B;if(!need(k)||!g||g.host||!g.F||frozen[k]||(k==='top'?coveredT():covered())||g.g.isContextLost())continue;const r=g.inspect();if(r>0)log(`The ${k==='top'?'top':'bottom'} screen was cut off and was put right`);else if(r<0)restart(k,'kept being cut off')}}
 let beatAt=0;const last_={top:-1e9,bot:-1e9};
 setInterval(()=>{const n=now_(),late=n-beatAt>1700;beatAt=n;if(document.hidden||asleep||!s.fix)return;inspect(n);
  // if this check itself is late, the whole device is busy, not stuck: give both screens a fresh start on the clock
