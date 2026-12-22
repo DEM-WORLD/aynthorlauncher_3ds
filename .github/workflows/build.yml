@@ -29,11 +29,11 @@ jobs:
         run: gradle :app:assembleRelease --stacktrace
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk HingeHome-1.0.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk DEM-OS-2.0.${{ github.run_number }}.apk
 
       - name: Publish a release for Obtainium
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: Hinge Home 1.0.${{ github.run_number }}
-          files: HingeHome-1.0.${{ github.run_number }}.apk
+          tag_name: v2.0.${{ github.run_number }}
+          name: DEM//OS 2.0.${{ github.run_number }}
+          files: DEM-OS-2.0.${{ github.run_number }}.apk

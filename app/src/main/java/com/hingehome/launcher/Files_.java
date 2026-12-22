@@ -1,0 +1,124 @@
+package com.hingehome.launcher;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.AdaptiveIconDrawable;
+import android.graphics.drawable.Drawable;
+import android.net.Uri;
+import android.provider.OpenableColumns;
+import android.util.LruCache;
+import android.webkit.WebResourceResponse;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+
+/** Hands the menu its own files, the real app icons, and pictures you pick. Nothing comes from the internet. */
+final class Files_ {
+    static final LruCache<String, byte[]> icons = new LruCache<String, byte[]>(6 << 20) {
+        @Override protected int sizeOf(String k, byte[] v) { return v.length; }
+    };
+    private static final Map<Integer, Uri> picks = new HashMap<>();
+    private static int next = 1;
+
+    static synchronized int keep(Uri u) {
+        picks.put(next, u);
+        return next++;
+    }
+
+    static String nameOf(Context c, Uri u) {
+        try (Cursor q = c.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (q != null && q.moveToFirst()) return q.getString(0);
+        } catch (Exception ignored) { }
+        return "file";
+    }
+
+    static WebResourceResponse serve(Context c, Uri u) {
+        String p = u.getPath() == null ? "" : u.getPath();
+        try {
+            if (p.startsWith("/icon/")) return bytes("image/png", icon(c, p.substring(6)));
+            if (p.startsWith("/picked/")) {
+                Uri f = picks.get(Integer.parseInt(p.substring(8)));
+                String t = c.getContentResolver().getType(f);
+                return new WebResourceResponse(t == null ? "application/octet-stream" : t, null, c.getContentResolver().openInputStream(f));
+            }
+            String n = p.equals("/") ? "index.html" : p.substring(1);
+            InputStream in = c.getAssets().open("www/" + n);
+            String t = n.endsWith(".html") ? "text/html" : n.endsWith(".js") ? "text/javascript" : n.endsWith(".woff2") ? "font/woff2" : n.endsWith(".woff") ? "font/woff" : "application/octet-stream";
+            return new WebResourceResponse(t, t.startsWith("text") ? "utf-8" : null, in);
+        } catch (Exception e) {
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not found", null, new ByteArrayInputStream(new byte[0]));
+        }
+    }
+
+    private static WebResourceResponse bytes(String t, byte[] b) {
+        return new WebResourceResponse(t, null, new ByteArrayInputStream(b));
+    }
+
+    /** The icon as a full square: both layers of a modern icon, without the circle Android usually cuts it to. */
+    private static byte[] icon(Context c, String id) throws Exception {
+        byte[] b = icons.get(id);
+        if (b != null) return b;
+        String[] s = id.split("/", 2);
+        PackageManager pm = c.getPackageManager();
+        Drawable d = pm.getActivityInfo(new ComponentName(s[0], s[1]), 0).loadUnbadgedIcon(pm);
+        int z = 256;
+        Bitmap m = Bitmap.createBitmap(z, z, Bitmap.Config.ARGB_8888);
+        Canvas v = new Canvas(m);
+        if (d instanceof AdaptiveIconDrawable) {
+            AdaptiveIconDrawable a = (AdaptiveIconDrawable) d;
+            int o = z / 4;                                  // the outer sixth of each side is only there for effects
+            v.drawColor(Color.WHITE);
+            for (Drawable x : new Drawable[]{a.getBackground(), a.getForeground()}) if (x != null) { x.setBounds(-o, -o, z + o, z + o); x.draw(v); }
+        } else {
+            // An older icon has its own shape, so it sits on white with a little room
+            v.drawColor(Color.WHITE);
+            int o = z / 12;
+            d.setBounds(o, o, z - o, z - o);
+            d.draw(v);
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        m.compress(Bitmap.CompressFormat.PNG, 100, out);
+        m.recycle();
+        b = out.toByteArray();
+        icons.put(id, b);
+        return b;
+    }
+
+    static String apps(Context c) {
+        PackageManager pm = c.getPackageManager();
+        JSONArray a = new JSONArray();
+        HashSet<String> seen = new HashSet<>();
+        List<ResolveInfo> l = new ArrayList<>(pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0));
+        HashSet<String> normal = new HashSet<>();
+        for (ResolveInfo r : l) normal.add(r.activityInfo.packageName);
+        for (ResolveInfo r : pm.queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER), 0))
+            if (!normal.contains(r.activityInfo.packageName)) l.add(r);          // apps that only have a TV icon
+        for (ResolveInfo r : l) try {
+            if (r.activityInfo.packageName.equals(c.getPackageName())) continue;
+            String id = r.activityInfo.packageName + "/" + r.activityInfo.name;
+            if (!seen.add(id)) continue;
+            ApplicationInfo i = r.activityInfo.applicationInfo;
+            CharSequence k = ApplicationInfo.getCategoryTitle(c, i.category);
+            boolean game = i.category == ApplicationInfo.CATEGORY_GAME;
+            a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App"));
+        } catch (Exception ignored) { }
+        return a.toString();
+    }
+}

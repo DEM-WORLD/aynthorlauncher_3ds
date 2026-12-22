@@ -1,0 +1,116 @@
+// The glass renderer. Everything here is plain fragment shading, written in GLSL ES 3.00, the same language Android's own OpenGL ES 3 uses.
+const VS=`#version 300 es
+in vec2 a;uniform vec4 uBox;uniform vec2 uRes;out vec2 p;
+void main(){p=uBox.xy+a*uBox.zw;gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,0,1);}`;
+const HEAD=`#version 300 es
+precision highp float;precision highp sampler2D;in vec2 p;out vec4 o;uniform vec2 uRes;uniform vec4 uBox;
+vec2 uv(vec2 q){return vec2(q.x/uRes.x,1.-q.y/uRes.y);}
+float box(vec2 q,vec2 h,float r){r=min(r,min(h.x,h.y));vec2 a=abs(q)-h+r,m=max(a,0.);return min(max(a.x,a.y),0.)+pow(pow(m.x,2.5)+pow(m.y,2.5),.4)-r;}
+`;
+const FS={
+ // a picture (or flat color) in a rounded square
+ img:HEAD+`uniform sampler2D uT;uniform vec4 uUV,uCol;uniform float uR,uA,uFlat;uniform vec2 uClip;
+void main(){vec2 f=(p-uBox.xy)/uBox.zw;vec4 c=mix(texture(uT,uUV.xy+f*uUV.zw),uCol,uFlat);float d=box(p-uBox.xy-uBox.zw*.5,uBox.zw*.5,uR);
+ float k=(uR>0.?clamp(.5-d,0.,1.):1.)*uA*step(uClip.x,p.x)*step(p.x,uClip.y);o=vec4(c.rgb*mix(1.,c.a,uFlat),c.a)*k;}`,
+ // hand-drawn art: can sit at a slight angle and be wiped on by a brush from the left
+ hand:HEAD+`uniform sampler2D uT;uniform float uA,uRot,uRev;uniform vec2 uC,uS2;void main(){vec2 q=p-uC;float c=cos(uRot),s=sin(uRot);q=vec2(c*q.x+s*q.y,c*q.y-s*q.x);vec2 f=q/uS2*.5+.5;if(f.x<0.||f.y<0.||f.x>1.||f.y>1.)discard;
+ float e=uRev*1.35-.18+.05*sin(f.y*23.)+.045*sin(f.y*61.+2.)+.03*sin(f.y*137.);float k=uRev>=1.?1.:clamp((e-f.x)*90.,0.,1.);o=texture(uT,f)*uA*k;}`,
+ // live ink: drops and strokes that run together, flat color, with a pen line printed slightly off
+ ink:HEAD+`uniform vec4 uS4[20];uniform float uW[20];uniform int uN;uniform vec4 uR,uCol,uLine;uniform float uRad,uK,uRough,uSeed,uPx,uLw;uniform vec2 uOff;
+float h1(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5);}
+float vn(vec2 q){vec2 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float map(vec2 q){float d=1e4;if(uR.z>0.){vec2 a=abs(q-uR.xy)-uR.zw+uRad;d=min(max(a.x,a.y),0.)+length(max(a,0.))-uRad;}
+ for(int i=0;i<uN;i++){vec2 a=uS4[i].xy,b=uS4[i].zw-a,r=q-a;float t=clamp(dot(r,b)/max(dot(b,b),1e-4),0.,1.),e=length(r-b*t)-uW[i];float h=max(uK-abs(d-e),0.)/uK;d=min(d,e)-h*h*uK*.25;}
+ return d+(vn(q/(uPx*9.)+uSeed)-.5)*uRough*2.+(vn(q/(uPx*2.6)+uSeed*3.)-.5)*uRough*.5;}
+void main(){float d=map(p),k=clamp(.5-d,0.,1.)*uCol.a;vec3 c=uCol.rgb;vec4 r=vec4(c*k,k);
+ float e=abs(map(p-uOff)+uLw*-.5)-uLw*(.32+.36*vn(p/(uPx*14.)+uSeed+7.));float l=clamp(.5-e,0.,1.)*uLine.a*uCol.a;o=vec4(uLine.rgb*l+r.rgb*(1.-l),l+r.a*(1.-l));}`,
+ // soft light or soft shadow
+ soft:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=exp(-dot(f,f)*3.2)-.04;k=max(k,0.)*uCol.a;o=vec4(uCol.rgb*k,k);}`,
+ add:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=max(exp(-dot(f,f)*3.2)-.04,0.)*uCol.a;o=vec4(uCol.rgb*k,0.);}`,
+ down:HEAD+`uniform sampler2D uT;uniform vec2 uPx;void main(){vec2 u=uv(p);o=(texture(uT,u)*4.+texture(uT,u+uPx)+texture(uT,u-uPx)+texture(uT,u+vec2(uPx.x,-uPx.y))+texture(uT,u-vec2(uPx.x,-uPx.y)))/8.;}`,
+ up:HEAD+`uniform sampler2D uT;uniform vec2 uPx;void main(){vec2 u=uv(p),h=uPx*2.;o=(texture(uT,u+vec2(-h.x,0))+texture(uT,u+vec2(h.x,0))+texture(uT,u+vec2(0,h.y))+texture(uT,u-vec2(0,h.y))+2.*(texture(uT,u+uPx)+texture(uT,u-uPx)+texture(uT,u+vec2(uPx.x,-uPx.y))+texture(uT,u-vec2(uPx.x,-uPx.y))))/12.;}`,
+ copy:HEAD+`uniform sampler2D uT;void main(){o=texture(uT,uv(p));}`,
+ // a pane of glass: one shape, or two that pull together like drops
+ glass:HEAD+`uniform sampler2D uS,uB,uH;uniform vec4 uR,uR2,uTint,uTint2;uniform float uRad,uRad2,uK,uBez,uIor,uBlur,uDisp,uAlpha,uShadow,uMag,uCorner,uPx,uFlip;uniform vec3 uAcc;uniform vec2 uL,uClip;
+float d1,d2;
+float map(vec2 q){d1=box(q-uR.xy,uR.zw,uRad);if(uR2.z<=0.)return d1;d2=box(q-uR2.xy,uR2.zw,uRad2);float h=max(uK-abs(d1-d2),0.)/uK;return min(d1,d2)-h*h*uK*.25;}
+vec3 S(vec2 q){vec2 u=uv(q);vec3 a=texture(uS,u).rgb;if(uBlur<=0.)return a;vec3 b=texture(uB,u).rgb;return uBlur<.5?mix(a,b,uBlur*2.):mix(b,texture(uH,u).rgb,uBlur*2.-1.);}
+void main(){if(p.x<uClip.x||p.x>uClip.y)discard;
+ float dx=map(p+vec2(1,0))-map(p-vec2(1,0)),dy=map(p+vec2(0,1))-map(p-vec2(0,1)),d=map(p);vec2 g=vec2(dx,dy);g/=max(length(g),1e-4);
+ float in_=clamp(.5-d,0.,1.),lit=dot(g,uL)*uFlip,front=pow(max(lit,0.),1.7),rear=pow(max(-lit,0.),2.2);
+ float sh=0.;vec3 cau=vec3(0);
+ if(d>-1.){float ds=map(p-vec2(0,uPx*2.6));sh=uShadow*(.7*exp(-max(ds,0.)/(uPx*4.))+.3*exp(-max(ds,0.)/(uPx*1.2)));cau=uShadow*.5*pow(max(-dot(g,uL),0.),4.)*exp(-max(d,0.)/(uPx*2.4))*mix(vec3(1),uAcc,.45);}
+ vec3 col=vec3(0);
+ if(in_>0.){
+  float t=clamp(-d/uBez,0.,1.),q=1.-t,f=1.-sqrt(max(1.-q*q,0.));               // how steep the curved edge is here
+  vec2 c=uR.xy,b=c+(p-c)/uMag,off=-g*f*uIor;                                     // steeper edge, more bending, always toward the middle
+  if(uDisp>0.)col=vec3(S(b+off*(1.+uDisp)).r,S(b+off).g,S(b+off*(1.-uDisp)).b);else col=S(b+off);
+  vec3 nb=texture(uH,uv(p+g*uBez*2.6)).rgb;col=mix(col,nb*1.1+.03,q*q*q*.42);   // the edge mirrors what sits next to it
+  float lum=dot(col,vec3(.3,.59,.11));col=mix(vec3(lum),col,1.16);
+  vec4 tn=uR2.z>0.?mix(uTint,uTint2,smoothstep(-.6,.6,(d1-d2)/max(uK,1.))):uTint;col=mix(col,tn.rgb,tn.a);
+  col+=dot((p-c)/uR.zw,uL)*.022*uFlip;
+  float line=exp(-pow((-d-.55*uPx)/(.42*uPx),2.)),wide=exp(d/(uBez*.3));
+  float well=exp(-pow((-d-2.6*uPx)/(1.5*uPx),2.));col*=1.-well*(.1+.16*(1.-front))-line*(1.-front)*(1.-rear)*.12;col+=line*(front*1.1+rear*.6+.05)+wide*(front*.12+rear*.07);float glint=pow(max(lit,0.),14.)*exp(-pow((-d-2.2*uPx)/(.9*uPx),2.));col+=glint*.8;
+  if(uCorner>0.){vec2 a=abs(p-c)/uR.zw;float cm=smoothstep(.46,.6,min(a.x,a.y)),bd=exp(-pow((-d-3.1*uPx)/(1.75*uPx),2.));  // the 3DS corner brackets, as light caught in the corners
+   col=mix(col,uAcc,clamp(bd*cm*uCorner*1.5,0.,1.));col+=uAcc*exp(-abs(-d-3.*uPx)/(4.*uPx))*cm*.22*uCorner+bd*cm*front*.5*uCorner;}
+ }
+ float al=in_*uAlpha;o=vec4(clamp(col,0.,1.)*al+cau*(1.-in_)*uAlpha,al+(1.-al)*sh*(1.-in_)*uAlpha);}`,
+ // the block on the top screen: a real slab of glass with the icon set inside it
+ hero:HEAD+`uniform sampler2D uS,uB,uH,uF0,uF1;uniform vec2 uC,uL;uniform float uSz,uIor,uDisp,uPx,uAlpha,uThick,uSolid;uniform vec3 uSide;uniform mat3 uM;uniform vec3 uAcc,uTn;
+float sd(vec3 q){vec2 w=vec2(box(q.xy,vec2(.9),.24),abs(q.z)-uThick+.1);return min(max(w.x,w.y),0.)+length(max(w,0.))-.1;}
+vec3 room(vec3 v,vec2 at){vec3 c=texture(uH,uv(clamp(at+vec2(v.x,-v.y)*uSz*1.6,vec2(2),uRes-2.))).rgb*(.92+.22*v.y);
+ if(v.z>0.02){vec2 w=v.xy/v.z-vec2(uL.x,-uL.y)*.55;vec2 a=abs(w-vec2(0,.42))-vec2(.62,.24);float s=1.-smoothstep(0.,.07,max(a.x,a.y));s*=smoothstep(.0,.03,abs(w.x));c+=s*.95;}
+ c+=.28*smoothstep(.6,1.,v.y);return c;}
+void main(){vec2 P=(p-uC)/uSz;P.y=-P.y;vec3 ro=vec3(0,0,5.4),rd=normalize(vec3(P,-5.4)),O=ro*uM,D=rd*uM;float t=3.7,m=1e3;bool hit=false;
+ for(int i=0;i<44;i++){float d=sd(O+D*t);m=min(m,d/t*5.4*uSz);if(d<.0015){hit=true;break;}t+=d;if(t>7.4)break;}
+ float aa=hit?1.:clamp(1.-m*1.4,0.,1.);if(aa<=.02)discard;if(!hit)t-=.02;
+ vec3 h=O+D*t;vec2 e=vec2(.004,0);vec3 n=normalize(vec3(sd(h+e.xyy)-sd(h-e.xyy),sd(h+e.yxy)-sd(h-e.yxy),sd(h+e.yyx)-sd(h-e.yyx))),N=uM*n;
+ if(uSolid>.5){float fz=smoothstep(.55,.9,abs(n.z));vec3 sc=mix(uSide,uTn,fz);vec3 lv=normalize(vec3(uL.x,-uL.y,1.1));float df=.74+.32*max(dot(N,lv),0.);vec2 q=h.xy;float k=box(q,vec2(.76),.17);float ia=clamp(.5-k*uSz,0.,1.)*step(.9,abs(n.z));vec2 u=q/.76*.5+.5;u.y=1.-u.y;if(D.z>0.)u.x=1.-u.x;vec4 ic=D.z<0.?texture(uF0,u):texture(uF1,u);vec3 c=mix(sc*df,ic.rgb/max(ic.a,.001)*(.9+.1*df),ic.a*ia);float a2=aa*uAlpha;o=vec4(clamp(c,0.,1.)*a2,a2);return;}
+ float F=.045+.955*pow(1.-clamp(-dot(rd,N),0.,1.),5.);vec3 ri=refract(D,n,1./1.46),rw=uM*ri;
+ vec2 sp=vec2(rw.x,-rw.y)*uSz*1.5*uIor;vec3 bg=vec3(mix(texture(uS,uv(p+sp*(1.+uDisp))),texture(uB,uv(p+sp*(1.+uDisp))),.45).r,mix(texture(uS,uv(p+sp)),texture(uB,uv(p+sp)),.45).g,mix(texture(uS,uv(p+sp*(1.-uDisp))),texture(uB,uv(p+sp*(1.-uDisp))),.45).b);
+ float side=smoothstep(.35,.95,1.-abs(n.z));vec3 col=mix(bg,uTn,.05);col=mix(col,col*mix(vec3(1),uAcc*1.5,.55),.75*side);col*=1.-.16*side*(.5-.5*N.y);
+ float tp=-h.z/ri.z;if(tp>0.){vec2 q=(h+ri*tp).xy;float k=box(q,vec2(.735),.16);float ia=clamp(.5-k*uSz,0.,1.);vec2 u=q/.735*.5+.5;u.y=1.-u.y;if(D.z>0.)u.x=1.-u.x;
+  vec4 ic=D.z<0.?texture(uF0,u):texture(uF1,u);col*=1.-.28*exp(-max(k,0.)*9.)*(1.-ia);col=mix(col,ic.rgb/max(ic.a,.001),ic.a*ia);}
+ vec3 rf=room(reflect(rd,N),p);col=mix(col,rf,F)+max(rf-.95,0.)*.42;
+ vec3 lv=normalize(vec3(uL.x,-uL.y,.55));col+=pow(max(dot(reflect(rd,N),lv),0.),60.)*.9;
+ aa*=uAlpha;o=vec4(clamp(col,0.,1.)*aa,aa);}`
+};
+const NAMES=['uS','uB','uH','uF0','uF1'];
+class Glass{
+ constructor(cv,units){this.cv=cv;this.units=units;const g=this.g=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'low-power'});if(!g)throw Error('no webgl2');
+  this.P={};for(const k in FS){const p=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,VS],[g.FRAGMENT_SHADER,FS[k]]]){const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(k+': '+g.getShaderInfoLog(h));g.attachShader(p,h)}g.bindAttribLocation(p,0,'a');g.linkProgram(p);const u={};for(let i=0,n=g.getProgramParameter(p,g.ACTIVE_UNIFORMS);i<n;i++){const q=g.getActiveUniform(p,i);u[q.name.replace('[0]','')]=[g.getUniformLocation(p,q.name),q.type,q.size]}this.P[k]={p,u}}
+  g.bindBuffer(g.ARRAY_BUFFER,g.createBuffer());g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);g.enableVertexAttribArray(0);g.vertexAttribPointer(0,2,g.FLOAT,false,0,0);g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);this.T={};this.blank=this.up(null,new Uint8Array([0,0,0,0]))}
+ up(old,src,mip){const g=this.g,t=old||g.createTexture();g.bindTexture(g.TEXTURE_2D,t);if(src instanceof Uint8Array)g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,src);else{g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,src);g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)}
+  if(mip)g.generateMipmap(g.TEXTURE_2D);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,mip?g.LINEAR_MIPMAP_LINEAR:g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MAG_FILTER,g.LINEAR);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_S,g.CLAMP_TO_EDGE);g.texParameteri(g.TEXTURE_2D,g.TEXTURE_WRAP_T,g.CLAMP_TO_EDGE);return t}
+ set(k,src,mip=true){this.T[k]=this.up(this.T[k],src,mip)}
+ get(k){return this.T[k]||this.blank}
+ fbo(w,h){const g=this.g,t=g.createTexture();g.bindTexture(g.TEXTURE_2D,t);g.texImage2D(g.TEXTURE_2D,0,g.RGBA8,w,h,0,g.RGBA,g.UNSIGNED_BYTE,null);for(const k of[g.TEXTURE_MIN_FILTER,g.TEXTURE_MAG_FILTER])g.texParameteri(g.TEXTURE_2D,k,g.LINEAR);for(const k of[g.TEXTURE_WRAP_S,g.TEXTURE_WRAP_T])g.texParameteri(g.TEXTURE_2D,k,g.CLAMP_TO_EDGE);const f=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,f);g.framebufferTexture2D(g.FRAMEBUFFER,g.COLOR_ATTACHMENT0,g.TEXTURE_2D,t,0);return{f,t,w,h}}
+ size(w,h){if(this.W===w&&this.H===h)return;const g=this.g;this.W=this.cv.width=w;this.H=this.cv.height=h;this.u=w/this.units;(this.F||[]).forEach(b=>{g.deleteTexture(b.t);g.deleteFramebuffer(b.f)});const d=n=>[Math.max(2,w>>n),Math.max(2,h>>n)];this.F=[this.fbo(w,h),this.fbo(w,h),this.fbo(...d(1)),this.fbo(...d(2)),this.fbo(...d(3)),this.fbo(...d(4)),this.fbo(...d(2)),this.fbo(...d(3)),this.fbo(...d(4)),this.fbo(w,h)];this.bk='';this.dl=[]}
+ free(){const g=this.g;(this.F||[]).forEach(b=>{g.deleteTexture(b.t);g.deleteFramebuffer(b.f)});this.F=null;this.W=this.H=0;this.bk=''}
+ del(k){if(this.T[k]){this.g.deleteTexture(this.T[k]);delete this.T[k]}}
+ blit(a,b,r){const g=this.g;r=r||[0,0,this.W,this.H];g.bindFramebuffer(g.READ_FRAMEBUFFER,a.f);g.bindFramebuffer(g.DRAW_FRAMEBUFFER,b?b.f:null);g.blitFramebuffer(...r,...r,g.COLOR_BUFFER_BIT,g.NEAREST)}
+ // draw the still part once and keep it, with its soft copies when glass needs them
+ base(key,glass,fn){const F=this.F;if(this.bk!==key){this.to(F[0]);fn();if(glass)this.snap();this.blit(F[0],F[9]);this.bk=key;this.dl=[];this.full=(this.full||0)+1}else{this.blit(F[9],F[0]);if(glass)for(const r of this.dl)this.blit(F[9],F[1],r);this.dl=[]}this.to(F[0])}
+ // refresh only the area around one small thing
+ near(x,y,w,h){const u=this.u,L=Math.max(0,Math.floor((x-w)*u)),R=Math.min(this.W,Math.ceil((x+w)*u)),T=Math.max(0,Math.floor((y-h)*u)),B=Math.min(this.H,Math.ceil((y+h)*u));if(R<=L||B<=T)return;const r=[L,this.H-B,R,this.H-T];this.blit(this.F[0],this.F[1],r);this.dl.push(r);this.to(this.F[0])}
+ to(b){const g=this.g;g.bindFramebuffer(g.FRAMEBUFFER,b?b.f:null);g.viewport(0,0,b?b.w:this.W,b?b.h:this.H);this.tw=b?b.w:this.W;this.th=b?b.h:this.H}
+ draw(k,box,U){const g=this.g,{p,u}=this.P[k];g.useProgram(p);let n=0;const put=(name,v)=>{const q=u[name];if(!q)return;const[l,t,z]=q;if(z>1)t===g.FLOAT?g.uniform1fv(l,v):g.uniform4fv(l,v);else if(t===g.INT)g.uniform1i(l,v);else if(t===g.SAMPLER_2D){g.activeTexture(g.TEXTURE0+n);g.bindTexture(g.TEXTURE_2D,v||this.blank);g.uniform1i(l,n++)}else if(t===g.FLOAT)g.uniform1f(l,v);else if(t===g.FLOAT_VEC2)g.uniform2f(l,v[0],v[1]);else if(t===g.FLOAT_VEC3)g.uniform3f(l,v[0],v[1],v[2]);else if(t===g.FLOAT_VEC4)g.uniform4f(l,v[0],v[1],v[2],v[3]);else g.uniformMatrix3fv(l,false,v)};
+  put('uBox',box);put('uRes',[this.tw,this.th]);for(const i in U)put(i,U[i]);g.drawArrays(g.TRIANGLE_STRIP,0,4)}
+ // take a picture of everything drawn so far, sharp plus two softer copies, for the next layer of glass to look through
+ snap(){const g=this.g,F=this.F;g.disable(g.BLEND);const go=(k,s,d)=>{this.to(d);this.draw(k,[0,0,d.w,d.h],{uT:s.t,uPx:[(k==='up'?.5:1)/s.w,(k==='up'?.5:1)/s.h]})};
+  this.blit(F[0],F[1]);go('down',F[1],F[2]);go('down',F[2],F[3]);go('down',F[3],F[4]);go('up',F[4],F[6]);go('down',F[4],F[5]);go('down',F[5],F[8]);go('up',F[8],F[7]);g.enable(g.BLEND);this.to(F[0])}
+ begin(){this.bk='';this.to(this.F[0])}
+ end(){this.blit(this.F[0],null)}
+ img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
+ // a hand-drawn picture around its middle
+ hand(t,x,y,w,h,o={}){const u=this.u,m=(w+h)*.12+2;this.draw('hand',[(x-w-m)*u,(y-h-m)*u,(w+m)*2*u,(h+m)*2*u],{uT:t,uA:o.a??1,uRot:o.rot||0,uRev:o.rev??1,uC:[x*u,y*u],uS2:[w*u,h*u]})}
+ // strokes: [x0,y0,x1,y1,radius]
+ ink(S,col,line,o={}){const u=this.u,m=(o.k||6)*.5+4,a=new Float32Array(80),b=new Float32Array(20);let L=1e4,R=-1e4,T=1e4,B=-1e4;const n=Math.min(20,S.length);for(let i=0;i<n;i++){const s=S[i];a.set([s[0]*u,s[1]*u,s[2]*u,s[3]*u],i*4);b[i]=s[4]*u;L=Math.min(L,s[0]-s[4],s[2]-s[4]);R=Math.max(R,s[0]+s[4],s[2]+s[4]);T=Math.min(T,s[1]-s[4],s[3]-s[4]);B=Math.max(B,s[1]+s[4],s[3]+s[4])}
+  const r=o.rect;if(r){L=Math.min(L,r[0]-r[2]);R=Math.max(R,r[0]+r[2]);T=Math.min(T,r[1]-r[3]);B=Math.max(B,r[1]+r[3])}L=Math.max((L-m)*u,0);T=Math.max((T-m)*u,0);R=Math.min((R+m)*u,this.W);B=Math.min((B+m)*u,this.H);if(R<=L||B<=T)return;
+  this.draw('ink',[L,T,R-L,B-T],{uS4:a,uW:b,uN:n,uR:r?r.slice(0,4).map(v=>v*u):[0,0,0,0],uRad:r?(r[4]||0)*u:0,uCol:col,uLine:line,uK:(o.k||6)*u,uRough:(o.rough??.8)*u,uSeed:o.seed||1,uPx:u,uLw:(o.lw??1.1)*u,uOff:[(o.off??1.6)*u,(o.off??1.6)*u]})}
+ soft(c,x,y,w,h,add){const u=this.u;this.draw(add?'add':'soft',[(x-w)*u,(y-h)*u,w*2*u,h*2*u],{uCol:c})}
+ // x, y are the middle, w and h are half sizes, all in screen units
+ pane(x,y,w,h,r,o={}){const u=this.u,F=this.F,m=24*u,b=o.b;let L=x-w,R=x+w,T=y-h,B=y+h;if(b){L=Math.min(L,b[0]-b[2]);R=Math.max(R,b[0]+b[2]);T=Math.min(T,b[1]-b[3]);B=Math.max(B,b[1]+b[3])}
+  L=Math.max(L*u-m,0);T=Math.max(T*u-m,0);R=Math.min(R*u+m,this.W);B=Math.min(B*u+m,this.H);if(R<=L||B<=T)return;const G=this.look;
+  this.draw('glass',[L,T,R-L,B-T],{uS:F[1].t,uB:F[6].t,uH:F[7].t,uR:[x*u,y*u,w*u,h*u],uRad:r*u,uR2:b?[b[0]*u,b[1]*u,b[2]*u,b[3]*u]:[0,0,0,0],uRad2:b?b[4]*u:1,uK:(o.k||8)*u,uBez:Math.min(o.bez||8,Math.min(w,h))*u,uIor:(o.ior??12)*G.depth*u,uBlur:Math.min(1,(o.blur||0)*G.frost*2),uDisp:(o.disp??1)*G.rainbow,uAlpha:o.a??1,uShadow:(o.sh??.3),uMag:o.mag||1,uCorner:o.corner||0,uPx:u,uFlip:o.flip||1,uAcc:G.acc,uL:G.light,uTint:o.tint||G.tint,uTint2:o.tint2||o.tint||G.tint,uClip:[-1e4,1e4]})}
+}
