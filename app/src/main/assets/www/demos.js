@@ -872,7 +872,10 @@ let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.
  if(m.e==='key')return press_(m.p);
  if(m.e==='shown'){lookSoon();if(launch&&launch.w===(w==='bot'?'go2':'go1')&&now_()-launch.at<1500)return;if(run_[w])close_(w);launch=null;for(const e of[top_,bot])e.classList.remove('busy');measure();aim(true);ready();return wake()}
  if(m.e==='covered'){if(CK.on&&CK.key&&!TOPW){if(w==='top'&&CK.want==='late')setTimeout(()=>N('home','top'),300);else if(CK.want!==w)CK.key('b')}if(TOPW&&launch&&launch.w===(w==='bot'?'go2':'go1'))return opened();if(!run_[w]&&!launch){run_[w]={n:'Another app'};if(w==='top'&&A&&s.free)A.free();restSoon()}return}
- if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();return}
+ if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';
+  // Android knows which of our windows is showing. Its word counts, not what the menu remembers
+  if(m.top!==undefined)for(const k of BOTW?['top','bot']:['top']){if(!m[k]&&!run_[k]&&k!==w)run_[k]={n:'Another app'};if(m[k]&&run_[k]&&!launch)close_(k)}
+  if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();return}
  if(m.e==='sleep'){if(!slept){slept=1;for(const k of['top','bot'])if(!TOPW)tally(k)}return}
  if(m.e==='wake'){lookSoon();slept=0;pend.top=pend.bot=0;for(const k of['top','bot'])if(run_[k])since[k]=now_();ready();wake();if(BOTW)setTimeout(()=>{if(run_.bot&&s.wake_==='menu'){log('Woke up: put the menu back on the bottom screen');N('home','bot')}else if(!run_.bot&&!N('isShown','bot')){log('Another app was on the bottom screen after sleep, so the menu came back',1);N('home','bot')}},900);return}
  if(m.e==='apps'){if(TOPW)return;if(!readApps())return;const seen=new Set(hid.filter(i=>APPS[i]));hid=[...seen];const sv_=appsLate&&store.get('menu'),p=sv_&&sv_.slots?sv_.slots:pack(slots);appsLate=false;dir=null;slots=pad(unpack(p,seen),24);fresh_=true;const n=rescue();fresh_=false;if(n)log(`${n} new app${n>1?'s':''} on the menu`);load();build('grid');return}

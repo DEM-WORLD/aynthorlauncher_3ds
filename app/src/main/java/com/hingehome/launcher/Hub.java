@@ -246,7 +246,7 @@ final class Hub {
 
     static void homeKey(ScreenActivity a, boolean was) {
         JSONObject o = msg("homekey", name(a));
-        try { o.put("was", was); } catch (JSONException ignored) { }
+        try { o.put("was", was).put("top", top != null && top.shown).put("bot", bottom != null && bottom.shown); } catch (JSONException ignored) { }
         all(o);
     }
 
