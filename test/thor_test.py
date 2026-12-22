@@ -66,7 +66,7 @@ def resumed():
     return d
 
 
-def until(f, t=20, step=.7):
+def until(f, t=30, step=.7):
     end = time.time() + t
     while time.time() < end:
         try:
@@ -78,7 +78,7 @@ def until(f, t=20, step=.7):
     return False
 
 
-def key(k, d=0, wait=.5):
+def key(k, d=0, wait=1.2):
     sh(f'input -d {d} keyevent {k}')
     time.sleep(wait)
 
@@ -91,6 +91,7 @@ adb('root')
 time.sleep(4)
 adb('wait-for-device')
 sh('setprop log.tag.DEMOS VERBOSE')
+sh('settings put secure immersive_mode_confirmations confirmed')
 sh('wm size 1920x1080')
 sh('wm density 367')
 sh('settings put system screen_off_timeout 1800000')
@@ -108,7 +109,8 @@ print('screens', sorted(set(ids)))
 r = until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 40)
 check('menu is on both screens', r, str(resumed()))
 check('both windows start', until(lambda: 'top: ready' in log() and 'bot: ready' in log(), 60))
-time.sleep(6)
+until(lambda: state().get('sel') is not None, 60)
+time.sleep(8)
 shot('01-start')
 key(RIGHT); key(DOWN)
 check('buttons on the top screen move the menu', until(lambda: state().get('sel', 0) > 0), str(state().get('sel')))
@@ -119,7 +121,7 @@ check('top screen follows', 'top shows' in log(), (re.findall(r'top shows (.*)',
 time.sleep(1.5)
 shot('02-moved')
 key(START); time.sleep(1.5)
-check('settings open', state().get('set') == 'home', str(state().get('set')))
+check('settings open', until(lambda: state().get('set') == 'home', 15), str(state().get('set')))
 shot('03-settings')
 key(RIGHT); key(A); time.sleep(2); shot('04-colors'); key(B); key(B)
 

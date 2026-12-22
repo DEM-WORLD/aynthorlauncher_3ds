@@ -119,6 +119,7 @@ final class Files_ {
             boolean game = i.category == ApplicationInfo.CATEGORY_GAME;
             a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App"));
         } catch (Exception ignored) { }
+        Hub.log("apps", a.length() + " found");
         return a.toString();
     }
 }
