@@ -591,7 +591,7 @@ const mx=$('mini').getContext('2d');function mini(){const w=$('mini').width,h=$(
 // The bottom window decides everything. The top window is told what is picked, how it looks and what is being opened.
 function send(m){if(MODE==='top'||MODE==='bot')N('post',JSON.stringify(m))}const clip=t=>APP?(N('copy',t),Promise.resolve()):navigator.clipboard.writeText(t);
 const DBG=APP&&N('debug')===true;let shareT=0,sentS=-1,sentM=-1,sentA='',picked=null;
-function share(){if(!BOTW||shareT)return;shareT=setTimeout(()=>{shareT=0;if(sentS!==sver){sentS=sver;send({k:'set',s})}if(sentM!==mver){sentM=mver;send({k:'menu',slots:pack(slots),hid})}const a=JSON.stringify({k:'at',sel,dsel,q,dir:dir?slots.indexOf(dir):-1,set:set.on,tn:set.on?$('tipn').textContent:'',th:set.on?$('tiph').textContent:''});if(a!==sentA){if(DBG)N('log','state '+JSON.stringify(dem.st()));sentA=a;send(JSON.parse(a))}},0)}
+function share(){if(!BOTW||shareT)return;shareT=setTimeout(()=>{shareT=0;if(sentS!==sver){sentS=sver;send({k:'set',s})}if(sentM!==mver){sentM=mver;send({k:'menu',slots:pack(slots),hid})}const a=JSON.stringify({k:'at',sel,dsel,q,dir:dir?slots.indexOf(dir):-1,set:set.on,tn:set.on?$('tipn').textContent:'',th:set.on?$('tiph').textContent:''});if(a!==sentA){if(DBG)N('log','state '+JSON.stringify(self.dem?self.dem.st():{}));sentA=a;send(JSON.parse(a))}},0)}
 const find=i=>{let r=null;each(t=>{if((t.i||'')===i&&!r)r=t});return r||(APPS[i]?{...APPS[i]}:null)};
 const ago=t=>{const m=(Date.now()-t)/60000;return m<1?'Just now':m<60?Math.round(m)+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'},dur=t=>{const m=Math.round(t/60000);return m<60?m+' min':(m/60).toFixed(1)+' h'};
 self.demMsg=m=>{if(typeof m==='string')m=JSON.parse(m);
