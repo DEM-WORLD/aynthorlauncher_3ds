@@ -139,6 +139,13 @@ final class Bridge {
         Hub.ui.post(() -> Media.control(k));
     }
 
+    // ---- Optimization
+    @JavascriptInterface
+    public void lean(boolean v) { Hub.lean(v); }
+
+    @JavascriptInterface
+    public void sweep() { Hub.sweep(); }
+
     // ---- your own games
     @JavascriptInterface
     public String games() {

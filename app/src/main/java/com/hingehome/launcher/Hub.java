@@ -1,6 +1,7 @@
 package com.hingehome.launcher;
 
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
@@ -383,7 +384,36 @@ final class Hub {
         @Override public void onAccuracyChanged(Sensor s, int a) { }
     };
 
+    static volatile boolean lean;
+
+    /** Optimization: no tilt sensor, a slower monitor, and the icons kept in memory go. */
+    static void lean(boolean v) {
+        lean = v;
+        Sys.slow = v;
+        if (v) Files_.icons.evictAll();
+        ui.post(() -> { if (top != null) tilt(top, top.resumed); });
+    }
+
+    /** Closes apps that only wait in the background. Android itself keeps the ones that are on show, play music or download. */
+    static void sweep() {
+        new Thread(() -> {
+            ActivityManager am = app.getSystemService(ActivityManager.class);
+            ActivityManager.MemoryInfo m = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(m);
+            long was = m.availMem;
+            String kb = String.valueOf(android.provider.Settings.Secure.getString(app.getContentResolver(), android.provider.Settings.Secure.DEFAULT_INPUT_METHOD));
+            for (String p : Files_.packages(app)) if (!p.equals(app.getPackageName()) && !kb.startsWith(p + "/")) try { am.killBackgroundProcesses(p); } catch (RuntimeException e) { log("hub", "sweep: " + e); }
+            try { Thread.sleep(1500); } catch (InterruptedException ignored) { }
+            am.getMemoryInfo(m);
+            JSONObject o = msg("swept", null);
+            try { o.put("mb", Math.max(0, (m.availMem - was) >> 20)); } catch (JSONException ignored) { }
+            log("hub", "sweep: " + o);
+            ui.post(() -> { ScreenActivity a = main(); if (a != null) a.tell(o); });
+        }).start();
+    }
+
     static void tilt(ScreenActivity a, boolean on) {
+        on &= !lean;
         if (a instanceof BottomActivity || on == tiltOn) return;
         SensorManager m = app.getSystemService(SensorManager.class);
         Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_GRAVITY);

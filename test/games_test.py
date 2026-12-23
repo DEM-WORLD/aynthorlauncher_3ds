@@ -125,14 +125,25 @@ check('asks which app', 'Play with Eden' in str(ev("document.querySelector('#act
 pick('Play with Eden'); r = until(lambda: any('eden' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Eden gets the .nsp and can read it, on top', r and 'READ=NSP-HARBOR' in l and 'display=0' in l and 'data=content://' in l, l[:400])
 check('the menu stays below', 'BottomActivity' in resumed().get(second, ''), str(resumed())); shot('g4-eden')
-check('Home comes back', home()); time.sleep(2)
+LEAN = lambda w='bot': ev("document.getElementById('dev').classList.contains('lean')", w)
+def cpu(sec=10):
+    """How much processor time the launcher takes, its page process included, in percent of one core."""
+    pids = sh(f'pidof {PKG}').split() + [l.split()[1] for l in sh('ps -A | grep sandboxed_process').splitlines() if len(l.split()) > 1]
+    t = lambda: sum(int(x.rsplit(')', 1)[1].split()[11]) + int(x.rsplit(')', 1)[1].split()[12]) for x in (sh(f'cat /proc/{p}/stat') for p in pids) if ')' in x)
+    a, z = t(), time.time(); time.sleep(sec); return round((t() - a) / (time.time() - z), 1)
+check('Optimization is on by itself while a game plays', until(lambda: LEAN() is True, 10)); time.sleep(6)
+f0 = ev('dem.frames'); c_ = cpu(); print('CPU of the launcher while a game plays, optimized:', c_, '%'); check('and the menu draws nothing', ev('dem.frames') - f0 <= 4, str(ev('dem.frames') - f0))
+check('Home comes back', home()); time.sleep(2); check('Optimization goes off again', until(lambda: LEAN() is False, 10) and until(lambda: LEAN('top') is False, 10))
+key(109, second); check('Select turns it on', until(lambda: LEAN() is True and LEAN('top') is True, 12)); time.sleep(6); print('CPU at the menu, optimized:', cpu(), '%')
+key(109, second); check('and off', until(lambda: LEAN() is False and LEAN('top') is False, 12)); ev("dem.press('right'),1"); time.sleep(2); print('CPU at the menu, not optimized:', cpu(), '%')
+was = sh('pidof dev.eden.eden_emulator').strip(); ev("Thor.sweep(),1"); r = until(lambda: 'sweep: {' in log(), 15); print('  ', [l for l in log().splitlines() if 'sweep' in l][-2:]); check('closing background apps works', r and was and not sh('pidof dev.eden.eden_emulator').strip(), f'{was} -> ' + sh('pidof dev.eden.eden_emulator').strip()); check('and leaves the menu alone', 'BottomActivity' in resumed().get(second, '') and 'TopActivity' in resumed().get(0, ''))
 at_('switch', 'Harbor of Kites'); ev("dem.press('x'),1"); time.sleep(.8); print('  ', ev("document.querySelector('#acts').innerText").replace(chr(10), ' | ')); print('  ', pick('Play with another app')); time.sleep(.8); print('  ', pick('Play with Peanuts Native'))
 r = until(lambda: any('peanuts' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Peanuts Native gets the .nup and its path', r and 'READ=NUP-HARBOR' in l and 'game=/storage/emulated/0/ROMs/switch/built/' in l, l[:400]); home(); time.sleep(2)
 front = lambda w: until(lambda: w in resumed().get(0, ''), 25)            # an app that is still running with this game only comes back to the front
 opn('switch', 'Harbor of Kites'); check('remembers the last choice for that game', front('peanuts'), str(resumed())); home(); time.sleep(2)
 n = len(said()); opn('switch', 'Night Ferry'); time.sleep(.5); pick('Play with Eden'); r = until(lambda: len(said()) > n, 25)
-check('another game in an emulator that is still running', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
+check('another game in an emulator that was open before', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
 n = len(said()); opn('nds', 'Pocket Lighthouse'); r = until(lambda: len(said()) > n, 25); l = (said() or [''])[-1]
 check('melonDS can read a file it is only told about in words', r and 'READ=NDS-LIGHTHOUSE' in l and 'uri=content://' in l, l[:400]); home(); time.sleep(2)
 opn('nds', 'Pocket Lighthouse') if False else None

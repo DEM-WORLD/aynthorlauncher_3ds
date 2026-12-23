@@ -136,6 +136,13 @@ final class Files_ {
         return b;
     }
 
+    static HashSet<String> packages(Context c) {
+        HashSet<String> s = new HashSet<>();
+        for (String k : new String[]{Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER})
+            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(k), 0)) s.add(r.activityInfo.packageName);
+        return s;
+    }
+
     static String apps(Context c) {
         PackageManager pm = c.getPackageManager();
         JSONArray a = new JSONArray();
@@ -152,7 +159,7 @@ final class Files_ {
             ApplicationInfo i = r.activityInfo.applicationInfo;
             CharSequence k = ApplicationInfo.getCategoryTitle(c, i.category);
             boolean game = i.category == ApplicationInfo.CATEGORY_GAME;
-            a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App"));
+            a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App").put("gm", game || Games.plays(i.packageName)));
         } catch (Exception ignored) { }
         Hub.log("apps", a.length() + " found");
         return a.toString();

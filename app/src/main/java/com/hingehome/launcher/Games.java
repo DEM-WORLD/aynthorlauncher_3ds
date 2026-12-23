@@ -107,6 +107,19 @@ final class Games {
         return o.toByteArray();
     }
 
+    private static final String[] STREAM = {"com.limelight", "app.gamenative", "com.winlator", "com.valvesoftware.steamlink", "com.gamepass", "com.nvidia.geforcenow", "com.retroarch"};
+
+    /** Is this an app games run in: an emulator we know, or one that streams them? */
+    static synchronized boolean plays(String pkg) {
+        ready();
+        for (String s : STREAM) if (pkg.startsWith(s)) return true;
+        for (int i = 0; i < systems.length(); i++) {
+            JSONArray l = systems.optJSONObject(i).optJSONArray("p");
+            for (int k = 0; l != null && k < l.length(); k++) if (pkg.equals(l.optJSONObject(k).optString("p"))) return true;
+        }
+        return false;
+    }
+
     // ---- what the menu is told
     static synchronized String tell() {
         ready();

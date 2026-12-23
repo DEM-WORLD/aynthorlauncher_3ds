@@ -52,6 +52,8 @@ missing game covers when you press the button for them. Nothing else leaves the 
   no emulators. Covers come from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) collection; titles are matched on the device. Icons of Switch games come from
   Nintendo's store pictures, found with the list of the [titledb](https://github.com/blawar/titledb) project. Pictures are only fetched
   when you press "Get missing covers".
+- Optimization (Settings, Fix it; the bolt on the bar; or Select) makes the launcher hold still: nothing moves or spins, no tilt
+  sensor, the monitor looks every five seconds. It turns on by itself while a game or an emulator is open.
 - Updates, DLC and the loose files inside an unpacked game are left out. For `.nsp` files without a title number in the name,
   DEM//OS reads the list of contents at the start of the file.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
