@@ -3,7 +3,7 @@ name: Thor test
 # Builds the app and runs it on an Android 13 emulator with a second, Thor-sized screen.
 on:
   push:
-    branches: [ thor-test ]
+    branches: [ thor-diag ]
   workflow_dispatch:
 
 jobs:
@@ -40,7 +40,7 @@ jobs:
           ram-size: 6144M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: python3 test/thor_test.py
+          script: python3 test/diag.py
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
