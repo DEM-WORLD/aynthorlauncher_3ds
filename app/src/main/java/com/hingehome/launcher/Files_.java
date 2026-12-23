@@ -136,13 +136,6 @@ final class Files_ {
         return b;
     }
 
-    static HashSet<String> packages(Context c) {
-        HashSet<String> s = new HashSet<>();
-        for (String k : new String[]{Intent.CATEGORY_LAUNCHER, Intent.CATEGORY_LEANBACK_LAUNCHER})
-            for (ResolveInfo r : c.getPackageManager().queryIntentActivities(new Intent(Intent.ACTION_MAIN).addCategory(k), 0)) s.add(r.activityInfo.packageName);
-        return s;
-    }
-
     static String apps(Context c) {
         PackageManager pm = c.getPackageManager();
         JSONArray a = new JSONArray();
