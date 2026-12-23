@@ -21,6 +21,7 @@ import java.util.List;
 final class Sys {
     private static Handler h;
     private static boolean on;
+    static volatile boolean slow;                        // Optimization is on: look every five seconds, not every second
     private static List<File> cpu, gpu;
     private static int cores;
 
@@ -43,7 +44,7 @@ final class Sys {
             ScreenActivity t = Hub.top, b = Hub.bottom;
             if (!on || ((t == null || !t.shown) && (b == null || !b.shown))) { on = false; return; }
             try { Hub.all(read()); } catch (Exception ignored) { }
-            h.postDelayed(this, 1000);
+            h.postDelayed(this, slow ? 5000 : 1000);
         }
     };
 

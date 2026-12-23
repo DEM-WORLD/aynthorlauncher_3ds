@@ -102,7 +102,7 @@ final class Bridge {
 
     @JavascriptInterface
     public void ready(String who) {
-        Hub.ui.post(() -> { a.ready = true; Hub.log(who, "ready"); Hub.status(); });
+        Hub.ui.post(() -> { a.ready = true; a.fitIn(300); Hub.log(who, "ready"); Hub.status(); });
     }
 
     /** On only while testing: adb shell setprop log.tag.DEMOS VERBOSE */
@@ -137,6 +137,16 @@ final class Bridge {
     @JavascriptInterface
     public void media(String k) {
         Hub.ui.post(() -> Media.control(k));
+    }
+
+    // ---- Optimization
+    @JavascriptInterface
+    public void lean(boolean v) { Hub.lean(v); }
+
+    @JavascriptInterface
+    public String power() {
+        android.os.PowerManager p = Hub.app.getSystemService(android.os.PowerManager.class);
+        try { return new JSONObject().put("saver", p.isPowerSaveMode()).put("heat", p.getCurrentThermalStatus()).toString(); } catch (org.json.JSONException e) { return "{}"; }
     }
 
     // ---- your own games
@@ -256,6 +266,7 @@ final class Bridge {
         Hub.ui.post(() -> {
             switch (what) {
                 case "settings": go(new Intent(Settings.ACTION_SETTINGS)); break;
+                case "saver": go(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)); break;
                 case "home": go(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
                 case "role": if (Hub.isHome()) go(new Intent(Settings.ACTION_HOME_SETTINGS)); else Hub.role(a); break;
                 case "files": files(); break;

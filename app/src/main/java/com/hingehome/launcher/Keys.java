@@ -25,6 +25,7 @@ final class Keys {
             case KeyEvent.KEYCODE_BUTTON_L1: case KeyEvent.KEYCODE_BUTTON_L2: return "l";
             case KeyEvent.KEYCODE_BUTTON_R1: case KeyEvent.KEYCODE_BUTTON_R2: return "r";
             case KeyEvent.KEYCODE_BUTTON_START: case KeyEvent.KEYCODE_MENU: return "start";
+            case KeyEvent.KEYCODE_BUTTON_SELECT: return "select";
             default: return null;
         }
     }

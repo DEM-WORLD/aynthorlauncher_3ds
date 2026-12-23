@@ -11,7 +11,7 @@ os.makedirs(here + 'covers', exist_ok=True)
 bad = re.compile(r'\((?:[^)]*\b)?(demo|beta|proto|prototype|kiosk|sample|pirate|hack|aftermarket|program|test program)\b', re.I)
 title = lambda n: re.sub(r'[^a-z0-9]', '', re.sub(r'\s*[\[(].*$', '', n).lower())
 for s in S:
-    if not s.get('art'): continue
+    if not s.get('art') or s['art'] == 'eshop': continue
     repo, d = s['art'].replace(' ', '_'), f"{work}/{s['id']}"
     if not os.path.isdir(d):
         subprocess.run(['git', 'clone', '-q', '--filter=blob:none', '--depth', '1', '--no-checkout', f'https://github.com/libretro-thumbnails/{repo}.git', d], check=True)

@@ -14,8 +14,22 @@ FILES = {
     'psx/Neon Dune (Disc 2).cue': 'CUE2', 'psx/Neon Dune (Disc 2).bin': 'BIN2', 'psx/Neon Dune.m3u': 'M3U', 'saves/Old Thing.nds': 'SAVE', 'readme.txt': 'TEXT',
     'gb/Tetris (World) (Rev 1).gb': 'GB-ONLY-A-NAME',
 }
-for n, c in FILES.items():
-    p = f'{T}/ROMs/{n}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'w').write(c)
+import struct
+def pfs(*names):
+    t = b''.join(n.encode() + b'\0' for n in names); o, l = 0, b''
+    for n in names: l += struct.pack('<QQII', 0, 0, o, 0); o += len(n) + 1
+    return b'PFS0' + struct.pack('<III', len(names), len(t), 0) + l + t
+# things that sit next to games and are not games
+NOT = {
+    'switch/Night Ferry Winter Update.nsp': b'x', 'switch/Night Ferry - Season Pass DLC.nsp': b'x', 'switch/Night Ferry (v1.2) [v131072].nsp': b'x', 'switch/loose.nca': b'x',
+    'switch/Stowaway.nsp': pfs('0100aaaa00012801000000000000000b.tik', 'a.cnmt.nca'), 'switch/Extra Cabin.nsp': pfs('0100aaaa00013001000000000000000b.tik'),
+    'switch/My DLC/Cabin Two.nsp': b'x', 'switch/unpacked/main.npdm': b'x', 'switch/unpacked/thing.nro': b'x', 'switch/plain.nro': b'\0' * 16 + b'NRO0' + struct.pack('<III', 0, 64, 0) + b'\0' * 64,
+    '3ds/Cloud Baker [UPDATE].3ds': b'x', **{f'switch/pieces/nro{i}.nro': b'x' for i in range(15)},
+}
+IS = {'switch/Lantern.nro': b'\0' * 16 + b'NRO0' + struct.pack('<III', 0, 64, 0) + b'\0' * 32 + b'ASET' + b'\0' * 20, 'switch/Tide Runner + Update + DLC.nsp': pfs('0100bbbb00010000000000000000000b.tik', '0100bbbb00010800000000000000000b.tik'),
+      'switch/Super Mario Odyssey.nsp': b'only a name'}
+for n, c in {**{k: v.encode() for k, v in FILES.items()}, **NOT, **IS}.items():
+    p = f'{T}/ROMs/{n}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(c)
 p = f'{T}/ROMs/Nintendo - Game Boy Advance/covers/Acorn Quest, The (USA).png'; os.makedirs(os.path.dirname(p)); Image.new('RGB', (600, 900), (200, 60, 40)).save(p)
 print(adb('push', f'{T}/ROMs', '/sdcard/', t=120)[-200:])
 for k in ('eden', 'peanuts', 'ds'):
@@ -70,7 +84,7 @@ ev("Thor.gamesDo('pick')", 'top'); d = 0
 until(lambda: PKG not in resumed().get(0, PKG), 25); time.sleep(4); shot('g1-picker')
 tap(['ROMs'], d); tap(['Use this folder'], d); tap(['Allow'], d)
 check('games are found', until(lambda: re.search(r'games: (\d+) found', log()), 40), str(re.findall(r'(?:games|bot): .*(?:found|added).*', log())[-3:]))
-want = {'switch': ['Harbor of Kites', 'Night Ferry'], 'n3ds': ['Cloud Baker'], 'nds': ['Pocket Lighthouse'], 'gba': ['The Acorn Quest'], 'psx': ['Neon Dune'], 'gb': ['Tetris']}
+want = {'switch': ['Harbor of Kites', 'Lantern', 'Night Ferry', 'Super Mario Odyssey', 'Tide Runner'], 'n3ds': ['Cloud Baker'], 'nds': ['Pocket Lighthouse'], 'gba': ['The Acorn Quest'], 'psx': ['Neon Dune'], 'gb': ['Tetris']}
 until(lambda: F() != '[]', 20); got = json.loads(F() if str(F()).startswith('[') else '[]')
 check('a folder for each console, each game once, no updates or saves', {k: v for k, v in got} == want, str(got))
 check('the top window has them too', until(lambda: ev("dem.slots.filter(t=>t&&t.L).length", 'top') == 6, 10), str(ev("dem.slots.filter(t=>t&&t.L).length", 'top')))
@@ -111,14 +125,25 @@ check('asks which app', 'Play with Eden' in str(ev("document.querySelector('#act
 pick('Play with Eden'); r = until(lambda: any('eden' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Eden gets the .nsp and can read it, on top', r and 'READ=NSP-HARBOR' in l and 'display=0' in l and 'data=content://' in l, l[:400])
 check('the menu stays below', 'BottomActivity' in resumed().get(second, ''), str(resumed())); shot('g4-eden')
-check('Home comes back', home()); time.sleep(2)
+LEAN = lambda w='bot': ev("document.getElementById('dev').classList.contains('lean')", w)
+def cpu(sec=10):
+    """How much processor time the launcher takes, its page process included, in percent of one core."""
+    pids = sh(f'pidof {PKG}').split() + [l.split()[1] for l in sh('ps -A | grep sandboxed_process').splitlines() if len(l.split()) > 1]
+    t = lambda: sum(int(x.rsplit(')', 1)[1].split()[11]) + int(x.rsplit(')', 1)[1].split()[12]) for x in (sh(f'cat /proc/{p}/stat') for p in pids) if ')' in x)
+    a, z = t(), time.time(); time.sleep(sec); return round((t() - a) / (time.time() - z), 1)
+check('Optimization is on by itself while a game plays', until(lambda: LEAN() is True, 10)); time.sleep(6)
+f0 = ev('dem.frames'); c_ = cpu(); print('CPU of the launcher while a game plays, optimized:', c_, '%'); check('and the menu draws nothing', ev('dem.frames') - f0 <= 4, str(ev('dem.frames') - f0))
+check('Home comes back', home()); time.sleep(2); check('Optimization goes off again', until(lambda: LEAN() is False, 10) and until(lambda: LEAN('top') is False, 10))
+key(109, second); check('Select turns it on', until(lambda: LEAN() is True and LEAN('top') is True, 12)); time.sleep(6); print('CPU at the menu, optimized:', cpu(), '%')
+key(109, second); check('and off', until(lambda: LEAN() is False and LEAN('top') is False, 12)); ev("dem.press('right'),1"); time.sleep(2); print('CPU at the menu, not optimized:', cpu(), '%')
+sh('dumpsys battery unplug; settings put global low_power 1'); check('notices battery saver', until(lambda: json.loads(ev('JSON.stringify(Thor.power())')).get('saver') is True, 10), str(ev('JSON.stringify(Thor.power())'))); sh('settings put global low_power 0; dumpsys battery reset')
 at_('switch', 'Harbor of Kites'); ev("dem.press('x'),1"); time.sleep(.8); print('  ', ev("document.querySelector('#acts').innerText").replace(chr(10), ' | ')); print('  ', pick('Play with another app')); time.sleep(.8); print('  ', pick('Play with Peanuts Native'))
 r = until(lambda: any('peanuts' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Peanuts Native gets the .nup and its path', r and 'READ=NUP-HARBOR' in l and 'game=/storage/emulated/0/ROMs/switch/built/' in l, l[:400]); home(); time.sleep(2)
 front = lambda w: until(lambda: w in resumed().get(0, ''), 25)            # an app that is still running with this game only comes back to the front
 opn('switch', 'Harbor of Kites'); check('remembers the last choice for that game', front('peanuts'), str(resumed())); home(); time.sleep(2)
 n = len(said()); opn('switch', 'Night Ferry'); time.sleep(.5); pick('Play with Eden'); r = until(lambda: len(said()) > n, 25)
-check('another game in an emulator that is still running', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
+check('another game in an emulator that was open before', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
 n = len(said()); opn('nds', 'Pocket Lighthouse'); r = until(lambda: len(said()) > n, 25); l = (said() or [''])[-1]
 check('melonDS can read a file it is only told about in words', r and 'READ=NDS-LIGHTHOUSE' in l and 'uri=content://' in l, l[:400]); home(); time.sleep(2)
 opn('nds', 'Pocket Lighthouse') if False else None
@@ -136,6 +161,19 @@ ic = lambda n: ev("(()=>{let g;dem.slots.forEach(t=>t&&t.f&&t.f.forEach(x=>{if(x
 check('a cover next to the games is used', str(ic('The Acorn Quest')).startswith('200'), str(ic('The Acorn Quest'))); check('no cover is no error', str(ic('Pocket Lighthouse')).startswith('404'), str(ic('Pocket Lighthouse')))
 ev("Thor.gamesDo('covers')"); r = until(lambda: str(ic('Tetris')).startswith('200'), 60, 2); print('\n'.join(l for l in log().splitlines() if l.startswith('games:'))[-1500:]); check('missing covers come from the libretro collection when asked', r, str(ic('Tetris')))
 opn('gb', 'Nothing'); time.sleep(3); shot('g5-cover'); ev("dem.press('b'),1")
+r = until(lambda: str(ic('Super Mario Odyssey')).startswith('200'), 30, 2); print('\n'.join(l for l in log().splitlines() if l.startswith('games: covers'))[-600:]); check('a Switch game gets its icon', r, str(ic('Super Mario Odyssey')))
+opn('switch', 'Nothing'); time.sleep(3); shot('g5-switch'); ev("dem.press('b'),1")
+# a screen whose density changes, or that starts with the wrong one: the page must still fit
+real = lambda w='bot': ev("innerWidth*devicePixelRatio*visualViewport.scale", w); wide = lambda w='bot': ev("document.getElementById(new URLSearchParams(location.search).get('screen')).clientWidth*devicePixelRatio", w)
+print('SIZE at first', real(), real('top'), wide(), wide('top')); check('both pages fit their screens', abs(wide() - 1240) < 12 and abs(wide('top') - 1920) < 16)
+for d in (367, 480, 320, 420):
+    sh(f'wm density {d} -d {second}'); time.sleep(1); print('SIZE', d, 'after a second', real(), wide())
+    ok_ = until(lambda: abs(wide() - 1240) < 12, 25); check(f'bottom fits after its density became {d}', ok_, f'{real()} {wide()} {sh("dumpsys display | grep -c DisplayDeviceInfo").strip()}')
+for d in (420, 367):
+    sh(f'wm density {d}'); time.sleep(1); print('SIZE top', d, real('top'), wide('top'), real(), wide())
+    check(f'both fit after the top became {d}', until(lambda: abs(wide('top') - 1920) < 16 and abs(wide() - 1240) < 12, 25), f"{real('top')} {wide('top')} {real()} {wide()}")
+print('\n'.join(l for l in log().splitlines() if 'density' in l or 'wrong size' in l)[-2500:])
+shot('g7-fits')
 # restart
 sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME); until(lambda: 'bot: ready' in log(), 60); time.sleep(8)
 check('all there after a restart', 'Riddle Train' in str(F()) and 'Harbor of Kites' in str(F()), str(F())); shot('g6-restart')

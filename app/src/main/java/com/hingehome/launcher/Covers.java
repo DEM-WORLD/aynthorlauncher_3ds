@@ -19,11 +19,20 @@ final class Covers {
     /** Repository and version, as part of an address. */
     final String home;
     private final Map<String, List<String>> by = new HashMap<>();
+    private final Map<String, String> ids = new HashMap<>(), names = new HashMap<>();
 
     Covers(Reader in) throws IOException {
         BufferedReader r = new BufferedReader(in);
         home = r.readLine();
         for (String l; (l = r.readLine()) != null; ) {
+            if (home.startsWith("https:")) {                            // Switch games: number, picture, name
+                String[] c = l.split("\t", 3);
+                if (c.length < 3) continue;
+                ids.put(c[0], c[1]);
+                String k = key(c[2]);
+                if (!names.containsKey(k)) names.put(k, c[1]);
+                continue;
+            }
             String k = key(l);
             List<String> v = by.get(k);
             if (v == null) by.put(k, v = new ArrayList<>(2));
@@ -33,7 +42,7 @@ final class Covers {
 
     /** What is left of a title once spelling differences are gone: accents, signs, "The", "and", "Version", what is in brackets. */
     static String key(String name) {
-        String t = Normalizer.normalize(TAG.matcher(name).replaceAll(" "), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replace("'", "").replace("\u2019", "");
+        String t = Normalizer.normalize(TAG.matcher(name).replaceAll(" "), Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT).replaceAll("['\u2019\u2122\u00ae\u00a9]", "");
         String k = t.replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\b(the|a|an|and|version)\\b", "").replace(" ", "");
         return k.isEmpty() ? t.replaceAll("\\s+", "") : k;
     }
@@ -47,7 +56,12 @@ final class Covers {
     }
 
     /** The cover for a file, or null. Only the same title counts: no cover is better than a wrong one. */
-    String find(String file, String shown) {
+    String find(String file, String shown, String id) {
+        if (home.startsWith("https:")) {
+            String p = ids.get(id);
+            if (p == null) p = names.get(key(file));
+            return p != null ? p : names.get(key(shown));
+        }
         List<String> l = null;
         String[] tries = {file, file.replaceFirst("^[0-9]{3,5}\\s*[-_.]\\s*", ""), shown};
         for (int i = 0; i < tries.length && l == null; i++) l = by.get(key(tries[i]));

@@ -383,7 +383,18 @@ final class Hub {
         @Override public void onAccuracyChanged(Sensor s, int a) { }
     };
 
+    static volatile boolean lean;
+
+    /** Optimization: no tilt sensor, a slower monitor, and the icons kept in memory go. */
+    static void lean(boolean v) {
+        lean = v;
+        Sys.slow = v;
+        if (v) Files_.icons.evictAll();
+        ui.post(() -> { if (top != null) tilt(top, top.resumed); });
+    }
+
     static void tilt(ScreenActivity a, boolean on) {
+        on &= !lean;
         if (a instanceof BottomActivity || on == tiltOn) return;
         SensorManager m = app.getSystemService(SensorManager.class);
         Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_GRAVITY);

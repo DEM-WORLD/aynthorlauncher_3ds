@@ -51,19 +51,24 @@ import java.util.regex.Pattern;
  * game in the app that plays it. The menu only gets names. Which app understands what is in systems.json.
  */
 final class Games {
-    private static final int MOST = 4000, DEEP = 5;
+    private static final int MOST = 4000, DEEP = 5, RULES = 2;       // RULES goes up when what counts as a game changes, so everybody gets a fresh look
     private static final ExecutorService work = Executors.newSingleThreadExecutor(), web = Executors.newSingleThreadExecutor();
     private static final Set<String> SKIP = new HashSet<>(Arrays.asList("saves", "save", "savedata", "savestates", "states", "system", "bios",
-            "firmware", "keys", "cheats", "update", "updates", "dlc", "patches", "mods", "shaders", "screenshots", "config", "manuals", "videos", "android", "nand", "sdmc", "cache", "txt", "tools"));
+            "firmware", "keys", "cheats", "update", "updates", "dlc", "patches", "mods", "shaders", "romfs", "exefs", "atmosphere", "nca", "content", "meta", "addons", "extras", "seasonpass", "screenshots", "config", "manuals", "videos", "android", "nand", "sdmc", "cache", "txt", "tools"));
     private static final Set<String> ART = new HashSet<>(Arrays.asList("covers", "cover", "boxart", "boxarts", "boxfront", "box2dfront", "namedboxarts", "images", "miximages", "media", "downloadedmedia", "downloadedimages"));
-    private static final Pattern TITLE_ID = Pattern.compile("(?i)[\\[(]?(0100[0-9a-f]{12})[\\])]?"), EXTRA = Pattern.compile("(?i)[\\[(](upd|update|dlc|patch|addon)[^\\])]*[\\])]"),
+    private static final Pattern TITLE_ID = Pattern.compile("(?i)(?<![0-9a-f])(01[0-9a-f]{14})(?![0-9a-f])"), EXTRA = Pattern.compile("(?i)[\\[(](upd|update|dlc|patch|addon)[^\\])]*[\\])]"),
             TAGS = Pattern.compile("\\s*[\\[(][^\\])]*[\\])]"), DISC = Pattern.compile("(?i)\\s*[\\[(]?(disc|disk|cd)\\s*([0-9]+|[a-d])(\\s*of\\s*[0-9]+)?[\\])]?");
+
+    private static final Pattern EXTRAS = Pattern.compile("(?i)(?<![a-z])(dlcs?|updates?|upd|season pass|expansion pass|fighters? pass|course pass|add-?on content|costume pack|bonus content)(?![a-z])"),
+            WHOLE = Pattern.compile("(?i)(?<![a-z])(base|incl|including|all in one|with( all)? (dlc|updates?))(?![a-z])|[0-9] ?G(?![a-z])|[+&] ?(all )?(dlc|upd)"), GAMES = Pattern.compile("(?i)(?<![a-z])(base|games?|roms?)(?![a-z])"), NEWER = Pattern.compile("(?i)[\\[(]v[1-9][0-9]{4,}[\\])]"),
+            TICKET = Pattern.compile("(?i)(01[0-9a-f]{14})[0-9a-f]{16}\\.(tik|cert)"), NOBODY = Pattern.compile("(?i)eboot|disc|disk|track ?0?1|default");
 
     private static JSONArray systems;
     private static final Map<String, JSONObject> bySys = new HashMap<>();
     private static final Map<String, String> byDir = new HashMap<>(), byExt = new HashMap<>();
     private static Map<String, JSONObject> games = new LinkedHashMap<>();
     private static volatile boolean busy;
+    private static boolean asked;
     static volatile boolean stopCovers;
 
     private static SharedPreferences pref() { return Hub.app.getSharedPreferences("games", 0); }
@@ -102,9 +107,23 @@ final class Games {
         return o.toByteArray();
     }
 
+    private static final String[] STREAM = {"com.limelight", "app.gamenative", "com.winlator", "com.valvesoftware.steamlink", "com.gamepass", "com.nvidia.geforcenow", "com.retroarch"};
+
+    /** Is this an app games run in: an emulator we know, or one that streams them? */
+    static synchronized boolean plays(String pkg) {
+        ready();
+        for (String s : STREAM) if (pkg.startsWith(s)) return true;
+        for (int i = 0; i < systems.length(); i++) {
+            JSONArray l = systems.optJSONObject(i).optJSONArray("p");
+            for (int k = 0; l != null && k < l.length(); k++) if (pkg.equals(l.optJSONObject(k).optString("p"))) return true;
+        }
+        return false;
+    }
+
     // ---- what the menu is told
     static synchronized String tell() {
         ready();
+        if (!asked) { asked = true; if (pref().getInt("rules", 0) < RULES && !roots().isEmpty()) scan(); }
         JSONObject o = new JSONObject();
         try {
             JSONArray g = new JSONArray(), sy = new JSONArray(), r = new JSONArray();
@@ -222,25 +241,29 @@ final class Games {
             synchronized (Games.class) { ready(); }
             Map<String, JSONObject> found = new LinkedHashMap<>();
             List<String> lost = new ArrayList<>();
+            int left = 0;
             for (Uri r : roots()) {
                 Look w = new Look(r, found);
                 try {
-                    w.dir(DocumentsContract.getTreeDocumentId(r), sysOf(last(nice(r))), 0, false);
+                    w.dir(DocumentsContract.getTreeDocumentId(r), sysOf(last(nice(r))), 0, false, last(nice(r)), "");
                 } catch (Exception e) {
                     // an SD card that is out right now: keep what was known about it
                     Hub.log("games", nice(r) + " could not be read: " + e);
                     lost.add(r.toString());
                 }
                 w.done();
+                left += w.left;
             }
             synchronized (Games.class) {
                 for (JSONObject o : games.values()) if (lost.contains(o.optString("r"))) found.putIfAbsent(o.optString("i"), o);
                 games = found;
                 store();
+                pref().edit().putInt("rules", RULES).apply();
                 busy = false;
             }
-            Hub.log("games", found.size() + " found in " + (System.currentTimeMillis() - t) + " ms" + (lost.isEmpty() ? "" : ", " + lost.size() + " folder not there"));
+            Hub.log("games", found.size() + " found in " + (System.currentTimeMillis() - t) + " ms, " + left + " updates, extras and loose pieces left out" + (lost.isEmpty() ? "" : ", " + lost.size() + " folder not there"));
             changed();
+            if (left > 0) say("left", left);
             say(lost.isEmpty() ? "done" : "away", found.size());
         });
     }
@@ -269,7 +292,7 @@ final class Games {
     }
 
     static String clean(String base) {
-        String n = TAGS.matcher(base).replaceAll("").replace('_', ' ').replaceAll("\\s+", " ").trim();
+        String n = TAGS.matcher(base).replaceAll("").replaceAll("(?i)\\s*[+&]\\s*(all )?(dlcs?|updates?|upd)(?![a-z]).*$", "").replace('_', ' ').replaceAll("\\s+", " ").trim();
         if (n.isEmpty()) n = base;
         Matcher m = Pattern.compile("^(.*), (The|A|An|Die|Der|Das|Les?|La)\\b(.*)$").matcher(n);
         return m.matches() ? m.group(2) + " " + m.group(1) + m.group(3) : n;
@@ -294,10 +317,11 @@ final class Games {
         final List<JSONObject> mine = new ArrayList<>();
         final ContentResolver cr = Hub.app.getContentResolver();
         long told;
+        int left;
 
         Look(Uri r, Map<String, JSONObject> m) { root = r; to = m; }
 
-        void dir(String doc, String sys, int depth, boolean pictures) {
+        void dir(String doc, String sys, int depth, boolean pictures, String name, String parent) {
             List<String[]> dirs = new ArrayList<>(), files = new ArrayList<>();
             try (Cursor c = cr.query(DocumentsContract.buildChildDocumentsUriUsingTree(root, doc), new String[]{Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE}, null, null, null)) {
                 if (c == null) throw new IllegalStateException("no answer");
@@ -318,6 +342,7 @@ final class Games {
                 if (x.equals("cue") || x.equals("gdi")) cue = true;
                 if (x.equals("m3u")) sheets.add(DISC.matcher(base(f[1])).replaceAll("").trim().toLowerCase(Locale.ROOT));
             }
+            for (String[] f : files) if (f[1].equalsIgnoreCase("main.npdm")) { left += files.size(); return; }       // the inside of an unpacked game
             for (String[] f : files) {
                 if (to.size() >= MOST) return;
                 String x = ext(f[1]), b = base(f[1]);
@@ -326,9 +351,9 @@ final class Games {
                 String s = sys != null && has(bySys.get(sys), x) ? sys : byExt.get(x);
                 if (s == null || cue && (x.equals("bin") || x.equals("img") || x.equals("iso"))) continue;
                 if (!x.equals("m3u") && sheets.contains(DISC.matcher(b).replaceAll("").trim().toLowerCase(Locale.ROOT))) continue;
-                Matcher t = TITLE_ID.matcher(b);
-                String title = s.equals("switch") && t.find() ? t.group(1).toLowerCase(Locale.ROOT) : null;
-                if (s.equals("switch") && (EXTRA.matcher(b).find() || title != null && !title.endsWith("000"))) continue;     // an update or an extra, not a game
+                if (NOBODY.matcher(b).matches() || x.equals("rpx")) b = flat(name).equals("code") ? parent : depth > 0 ? name : b;      // EBOOT.PBP, disc.gdi: the folder has the name
+                String title = s.equals("switch") ? title(b, x, f[0]) : null;
+                if (title == null ? extra(s, b) || x.equals("nro") && !homebrew(b, f[0]) : !title.endsWith("000")) { left++; continue; }
                 add(s, b, x, f[0], title);
             }
             long now = System.currentTimeMillis();
@@ -336,11 +361,66 @@ final class Games {
             if (depth >= DEEP) return;
             for (String[] d : dirs) {
                 String f = flat(d[1]), s = sysOf(d[1]);
-                if (SKIP.contains(f) && s == null) continue;
+                if (s == null && (SKIP.contains(f) || EXTRAS.matcher(d[1]).find() && !GAMES.matcher(d[1]).find())) continue;
                 boolean p = pictures || ART.contains(f);
-                dir(d[0], s != null ? s : sys, depth + 1, p);
+                dir(d[0], s != null ? s : sys, depth + 1, p, d[1], name);
             }
         }
+
+        /** The number of a Switch title: from the file name, or from the list of contents at the start of the file, which is not encrypted. */
+        private String title(String b, String x, String doc) {
+            Matcher t = TITLE_ID.matcher(b);
+            if (t.find()) return t.group(1).toLowerCase(Locale.ROOT);
+            if (!x.equals("nsp")) return null;
+            SharedPreferences known = Hub.app.getSharedPreferences("titles", 0);
+            String k = known.getString(doc, null);
+            if (k == null) {
+                k = "";
+                try (InputStream in = open(doc)) {
+                    byte[] h = some(in, 16);
+                    int n = i32(h, 4), z = i32(h, 8);
+                    if (h[0] == 'P' && h[1] == 'F' && h[2] == 'S' && h[3] == '0' && n > 0 && n < 2000 && z > 0 && z < 200_000) {
+                        some(in, n * 24);
+                        Matcher m = TICKET.matcher(new String(some(in, z), StandardCharsets.ISO_8859_1));
+                        while (m.find() && !k.endsWith("000")) k = m.group(1).toLowerCase(Locale.ROOT);     // a file can hold the game and its update
+                    }
+                } catch (Exception e) {
+                    Hub.log("games", "could not look into " + b + ": " + e);
+                    return null;
+                }
+                known.edit().putString(doc, k).apply();
+            }
+            return k.isEmpty() ? null : k;
+        }
+
+        /** Homebrew carries its own icon and name after the program. The program pieces inside a game do not, and are not games. */
+        private boolean homebrew(String b, String doc) {
+            if (b.matches("(?i)(nro|sdk|subsdk|main|rtld)?[0-9]*")) return false;
+            try (InputStream in = open(doc)) {
+                byte[] h = some(in, 32);
+                long go = (i32(h, 24) & 0xffffffffL) - 32;
+                if (h[16] != 'N' || h[17] != 'R' || h[18] != 'O' || h[19] != '0' || go < 0) return false;
+                while (go > 0) { long k = in.skip(go); if (k <= 0) return false; go -= k; }
+                byte[] a = some(in, 4);
+                return a[0] == 'A' && a[1] == 'S' && a[2] == 'E' && a[3] == 'T';
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+        private InputStream open(String doc) throws java.io.IOException {
+            InputStream in = cr.openInputStream(DocumentsContract.buildDocumentUriUsingTree(root, doc));
+            if (in == null) throw new java.io.IOException("no file");
+            return in;
+        }
+
+        private byte[] some(InputStream in, int n) throws java.io.IOException {
+            byte[] b = new byte[n];
+            for (int i = 0, k; i < n; i += k) if ((k = in.read(b, i, n - i)) <= 0) throw new java.io.IOException("too short");
+            return b;
+        }
+
+        private int i32(byte[] b, int i) { return b[i] & 255 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255) << 16 | b[i + 3] << 24; }
 
         private void add(String s, String b, String x, String doc, String title) {
             String n = clean(b), d = disc(b);
@@ -358,6 +438,7 @@ final class Games {
                     to.put(i, o);
                     mine.add(o);
                 }
+                if (title != null && !o.has("t")) o.put("t", title);
                 if (!o.getJSONObject("f").has(x)) o.getJSONObject("f").put(x, doc);
             } catch (JSONException e) {
                 Hub.log("games", String.valueOf(e));
@@ -370,6 +451,14 @@ final class Games {
                 if (a != null) o.put("c", a);
             } catch (JSONException ignored) { }
         }
+    }
+
+    /** An update or an extra that needs the game itself, going by its name. "Game + Update + DLC" is whole. */
+    private static boolean extra(String s, String b) {
+        if (WHOLE.matcher(b).find()) return false;
+        if (EXTRA.matcher(b).find()) return true;
+        if (!s.equals("switch") && !s.equals("n3ds") && !s.equals("wiiu")) return false;
+        return EXTRAS.matcher(b).find() || s.equals("switch") && NEWER.matcher(b).find();
     }
 
     private static String disc(String b) {
@@ -486,7 +575,7 @@ final class Games {
         }
     }
 
-    /** Fetches missing covers from the libretro project's free collection on GitHub. Runs only when you ask for it. Titles are matched here, on the device; only the address of a cover goes out. */
+    /** Fetches missing covers from the libretro project's free collection on GitHub, and icons of Switch games from Nintendo's store pictures. Runs only when you ask for it. Titles are matched here, on the device; only the address of a cover goes out. */
     private static volatile String why = "";
 
     static void getCovers() {
@@ -508,7 +597,7 @@ final class Games {
                 Covers c = lists.get(sys);
                 try {
                     if (c == null) try (java.io.Reader in = new java.io.InputStreamReader(Hub.app.getAssets().open("covers/" + sys + ".txt"), StandardCharsets.UTF_8)) { lists.clear(); lists.put(sys, c = new Covers(in)); }
-                    t = c.find(DISC.matcher(g.optString("b")).replaceAll("").trim(), g.optString("n"));
+                    t = c.find(DISC.matcher(g.optString("b")).replaceAll("").trim(), g.optString("n"), g.optString("t"));
                 } catch (Exception e) { why = String.valueOf(e); }
                 if (t != null) {
                     named++;
@@ -526,7 +615,7 @@ final class Games {
     private static int fetch(String id, String home, String name, boolean follow) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL("https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/Named_Boxarts/" + enc(name) + ".png").openConnection();
+            c = (HttpURLConnection) new URL(home.startsWith("https:") ? home + name + ".jpg" : "https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/Named_Boxarts/" + enc(name) + ".png").openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             c.setInstanceFollowRedirects(false);
