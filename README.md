@@ -8,7 +8,8 @@ handheld menu: your apps on the bottom, the one you picked on top. All art is or
 Download the APK from [Releases](../../releases/latest), or add this repo's address to
 Obtainium for updates. Open it once and choose **DEM//OS** as the home app.
 
-It only goes online for the weather widget, and only after you pick a city. Nothing else leaves the device.
+It only goes online for two things, and only when you ask: the weather widget after you pick a city, and
+missing game covers when you press the button for them. Nothing else leaves the device.
 
 ## What it does
 
@@ -16,6 +17,8 @@ It only goes online for the weather widget, and only after you pick a city. Noth
   (Mix, Flat, Glass, Ink), four main colors, your own wallpapers and fonts.
 - **Widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note and
   ink tank. Press **X** on an empty space. Move and resize them by hand or with the D-pad.
+- **Your own games**: Settings, Games, pick the folder they are in. DEM//OS makes a folder for each console
+  and opens each game in the app you choose, like Peanuts Native or Eden for Switch. It only reads that folder.
 - **Folders in four looks**, for all of them or one at a time.
 - **Pick a screen for each app** with **Y**. An app on one screen leaves the menu on the other.
 - **Search, recent apps, music controls, files and a play log** along the top.
@@ -44,6 +47,9 @@ It only goes online for the weather widget, and only after you pick a city. Noth
 - The record player shows the song and cover once you allow DEM//OS under notification access. It has every
   kind of notification switched off and only looks at what is playing.
 - Android hides CPU and GPU temperatures on some devices. The monitor leaves out what it can't read.
+- Games are sorted by the folder they are in (`switch`, `3ds`, `nds`, `gc`, `wii`, `wiiu`, `n64`, `gba`, `gbc`, `gb`, `snes`,
+  `nes`, `psx`, `ps2`, `psp`, `dc`, `saturn`, `md`, `sms`, `gg`) or, where it is clear, by their file type. DEM//OS contains no games and
+  no emulators. Covers come from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) collection; titles are matched on the device.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
 
 Made by [DEM](https://dem-world.github.io/DEM/). [Instagram](https://www.instagram.com/dr.dem_/), [Ko-fi](https://ko-fi.com/drdem)

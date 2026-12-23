@@ -1,0 +1,15 @@
+// Stand-ins for Eden and Peanuts Native, only for the test: they write down what the menu hands them and read the file.
+plugins { id 'com.android.application' }
+android {
+    namespace 'standin'
+    compileSdk 34
+    defaultConfig { minSdk 29; targetSdk 33; versionCode 1; versionName "1" }
+    flavorDimensions = ['app']
+    productFlavors {
+        eden { applicationId 'dev.eden.eden_emulator'; manifestPlaceholders = [label: 'Eden', act: 'org.yuzu.yuzu_emu.activities.EmulationActivity'] }
+        peanuts { applicationId 'dev.nxnative.android.peanuts'; manifestPlaceholders = [label: 'Peanuts Native', act: 'dev.nxnative.android.peanuts.Launch'] }
+        ds { applicationId 'me.magnum.melonds'; manifestPlaceholders = [label: 'melonDS', act: 'me.magnum.melonds.ui.emulator.EmulatorActivity'] }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

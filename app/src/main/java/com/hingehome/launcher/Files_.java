@@ -58,6 +58,7 @@ final class Files_ {
                 return bytes(b.length > 12 && b[0] == 'R' && b[8] == 'W' ? "image/webp" : b.length > 3 && b[1] == 'P' ? "image/png" : "image/jpeg", b);
             }
             if (p.startsWith("/art/") && Media.art != null) return bytes("image/jpeg", Media.art);
+            if (p.startsWith("/icon/game:")) { byte[] b = Games.picture(p.substring(6)); return b == null ? none() : bytes("image/webp", b); }
             if (p.startsWith("/icon/")) return bytes("image/png", icon(c, p.substring(6)));
             if (p.startsWith("/picked/")) {
                 Uri f = picks.get(Integer.parseInt(p.substring(8)));
