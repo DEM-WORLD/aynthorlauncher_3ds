@@ -53,6 +53,8 @@ def tap(words, d, t=20):
             for s, x, y in seen:
                 if s.strip().lower() == w.lower():
                     sh(f'input -d {d} tap {x} {y}'); time.sleep(1.5); return s
+        if 'ROMs' in words:
+            sh(f'input -d {d} swipe 900 900 900 400 400')
         time.sleep(1)
     print('   not found', words, 'on', d, [s[0] for s in seen][:40]); return None
 
@@ -66,8 +68,6 @@ check('closing it without choosing is fine', until(lambda: 'BottomActivity' in r
 # the tool that reads the screen only sees the top one, so the choosing itself happens there
 ev("Thor.gamesDo('pick')", 'top'); d = 0
 until(lambda: PKG not in resumed().get(0, PKG), 25); time.sleep(4); shot('g1-picker')
-if not any(s[0] == 'ROMs' for s in screen(d)):
-    tap(['Show roots'], d, 6); tap(['Android SDK built for x86_64', 'sdk_gphone64_x86_64', 'Internal storage'], d, 6)
 tap(['ROMs'], d); tap(['Use this folder'], d); tap(['Allow'], d)
 check('games are found', until(lambda: re.search(r'games: (\d+) found', log()), 40), str(re.findall(r'(?:games|bot): .*(?:found|added).*', log())[-3:]))
 want = {'switch': ['Harbor of Kites', 'Night Ferry'], 'n3ds': ['Cloud Baker'], 'nds': ['Pocket Lighthouse'], 'gba': ['The Acorn Quest'], 'psx': ['Neon Dune'], 'gb': ['Tetris']}
