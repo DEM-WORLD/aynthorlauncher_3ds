@@ -195,7 +195,7 @@ check('menu knows both apps are closed', until(lambda: not any((state().get('run
 stuck = 0
 for i in range(8):
     for d in (0, second):
-        sh(f'am start --display {d} -a android.settings.' + ('SETTINGS' if d == 0 else 'WIFI_SETTINGS') + ' -f 0x18000000')
+        sh(f'am start -W --display {d} -a android.settings.' + ('SETTINGS' if d == 0 else 'WIFI_SETTINGS') + ' -f 0x18000000')
     time.sleep(1.5 + i % 3)
     key(HOME, second if i % 2 else 0, .4)
     if not until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 20):

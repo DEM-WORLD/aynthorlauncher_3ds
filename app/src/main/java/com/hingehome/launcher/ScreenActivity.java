@@ -35,7 +35,6 @@ public abstract class ScreenActivity extends Activity {
     FrameLayout root;
     WebView web;
     boolean shown, ready, wasCovered, resumed;
-    long resumedAt;
     String mode;
     int missed;
     long built;
@@ -177,7 +176,7 @@ public abstract class ScreenActivity extends Activity {
     protected void onResume() {
         super.onResume();
         resumed = true;
-        resumedAt = System.currentTimeMillis();
+        js("self.demHold&&demHold(0)");
         fullscreen();
         Hub.tilt(this, true);
     }
@@ -185,6 +184,7 @@ public abstract class ScreenActivity extends Activity {
     @Override
     protected void onPause() {
         resumed = false;
+        js("self.demHold&&demHold(1)");      // whatever is opening now gets the graphics chip to itself
         Hub.tilt(this, false);
         super.onPause();
     }
