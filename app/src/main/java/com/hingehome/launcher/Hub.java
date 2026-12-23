@@ -206,6 +206,33 @@ final class Hub {
         }
     };
 
+    // ---- the same can happen after Home. Once either window had the buttons it stops looking, so it never gets in the way of anything pulled down over the menu
+    static volatile long focusAt;
+    private static long homeAt;
+    private static int looks;
+
+    static void guardHome() {
+        homeAt = System.currentTimeMillis();
+        looks = 0;
+        ui.removeCallbacks(homeFocus);
+        ui.postDelayed(homeFocus, 1500);
+    }
+
+    private static final Runnable homeFocus = new Runnable() {
+        @Override
+        public void run() {
+            boolean two = secondDisplay(app) != null;
+            if (++looks > 5 || focusAt >= homeAt || !awake() || locked()) return;
+            if (top == null || (two && bottom == null) || top.hasWindowFocus() || (two && bottom.hasWindowFocus())) return;
+            ui.postDelayed(this, 1500);
+            // still on its way back, or something was opened: not our turn
+            if (!top.shown || !top.resumed || (two && (!bottom.shown || !bottom.resumed))) return;
+            log("hub", "no window has the buttons after Home, taking them back");
+            go("top", true, false);
+            if (two) ui.postDelayed(() -> go("bot", true, false), 250);
+        }
+    };
+
     static void ensureBottom(Activity from) {
         ui.postDelayed(() -> { if (bottom == null && top != null && secondDisplay(app) != null) home("bot", true); }, 700);
     }
@@ -255,6 +282,7 @@ final class Hub {
     }
 
     static void homeKey(ScreenActivity a, boolean was) {
+        guardHome();
         JSONObject o = msg("homekey", name(a));
         try { o.put("was", was).put("top", top != null && top.shown).put("bot", bottom != null && bottom.shown); } catch (JSONException ignored) { }
         all(o);

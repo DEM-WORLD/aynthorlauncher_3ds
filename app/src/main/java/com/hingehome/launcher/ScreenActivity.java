@@ -211,7 +211,7 @@ public abstract class ScreenActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean f) {
         super.onWindowFocusChanged(f);
-        if (f) fullscreen();
+        if (f) { fullscreen(); Hub.focusAt = System.currentTimeMillis(); }
         Keys.reset();
     }
 
