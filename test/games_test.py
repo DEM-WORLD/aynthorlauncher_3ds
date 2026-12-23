@@ -26,7 +26,7 @@ NOT = {
     'switch/My DLC/Cabin Two.nsp': b'x', 'switch/unpacked/main.npdm': b'x', 'switch/unpacked/thing.nro': b'x', 'switch/plain.nro': b'\0' * 16 + b'NRO0' + struct.pack('<III', 0, 64, 0) + b'\0' * 64,
     '3ds/Cloud Baker [UPDATE].3ds': b'x', **{f'switch/pieces/nro{i}.nro': b'x' for i in range(15)},
 }
-IS = {'switch/Lantern.nro': b'\0' * 16 + b'NRO0' + struct.pack('<III', 0, 64, 0) + b'\0' * 36 + b'ASET' + b'\0' * 20, 'switch/Tide Runner + Update + DLC.nsp': pfs('0100bbbb00010000000000000000000b.tik', '0100bbbb00010800000000000000000b.tik'),
+IS = {'switch/Lantern.nro': b'\0' * 16 + b'NRO0' + struct.pack('<III', 0, 64, 0) + b'\0' * 32 + b'ASET' + b'\0' * 20, 'switch/Tide Runner + Update + DLC.nsp': pfs('0100bbbb00010000000000000000000b.tik', '0100bbbb00010800000000000000000b.tik'),
       'switch/Super Mario Odyssey.nsp': b'only a name'}
 for n, c in {**{k: v.encode() for k, v in FILES.items()}, **NOT, **IS}.items():
     p = f'{T}/ROMs/{n}'; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, 'wb').write(c)
