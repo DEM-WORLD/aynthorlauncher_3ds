@@ -486,7 +486,7 @@ final class Games {
         }
     }
 
-    /** Fetches missing covers from the libretro project's free collection. Runs only when you ask for it, and sends nothing but the name in the address. */
+    /** Fetches missing covers from the libretro project's free collection on GitHub. Runs only when you ask for it. Titles are matched here, on the device; only the address of a cover goes out. */
     private static volatile String why = "";
 
     static void getCovers() {
@@ -495,41 +495,49 @@ final class Games {
         List<JSONObject> l;
         synchronized (Games.class) { ready(); l = new ArrayList<>(games.values()); }
         web.execute(() -> {
-            int got = 0, seen = 0, todo = 0, broken = 0;
+            int got = 0, seen = 0, todo = 0, broken = 0, named = 0;
             List<JSONObject> need = new ArrayList<>();
             for (JSONObject g : l) if (!g.has("c") && !cover(g.optString("i")).exists() && !bySys.get(g.optString("s")).optString("art").isEmpty()) need.add(g);
             todo = need.size();
+            need.sort((x, y) -> x.optString("s").compareTo(y.optString("s")));      // one list of names in memory at a time
+            Map<String, Covers> lists = new HashMap<>();
             for (JSONObject g : need) {
                 if (stopCovers || broken > 6) break;
                 seen++;
-                String dir = bySys.get(g.optString("s")).optString("art"), n = g.optString("n").replaceAll(" \\(Disc .*$", "");
-                Set<String> names = new LinkedHashSet<>(Arrays.asList(DISC.matcher(g.optString("b")).replaceAll("").trim(), n + " (USA)", n + " (USA, Europe)", n + " (World)", n + " (Europe)", n + " (Japan)", n));
-                for (String t : names) {
-                    int r = fetch(g.optString("i"), dir, t);
-                    if (r == 200) { got++; broken = 0; break; }
-                    if (r < 0) { broken++; break; }
+                String sys = g.optString("s"), t = null;
+                Covers c = lists.get(sys);
+                try {
+                    if (c == null) try (java.io.Reader in = new java.io.InputStreamReader(Hub.app.getAssets().open("covers/" + sys + ".txt"), StandardCharsets.UTF_8)) { lists.clear(); lists.put(sys, c = new Covers(in)); }
+                    t = c.find(DISC.matcher(g.optString("b")).replaceAll("").trim(), g.optString("n"));
+                } catch (Exception e) { why = String.valueOf(e); }
+                if (t != null) {
+                    named++;
+                    int r = fetch(g.optString("i"), c.home, t, true);
+                    if (r == 200) { got++; broken = 0; } else if (r != 404) broken++;
                 }
                 if (seen % 5 == 0 || seen == todo) { say("covers", seen + " of " + todo); if (got > 0) changed(); }
             }
-            Hub.log("games", "covers: " + got + " added, " + seen + " of " + todo + " looked for" + (why.isEmpty() ? "" : ", " + why));
+            Hub.log("games", "covers: " + got + " added, " + seen + " of " + todo + " looked for, " + named + " known" + (why.isEmpty() ? "" : ", " + why));
             changed();
-            say(broken > 6 || broken > 0 && broken == seen ? "offline" : "covered", got);
+            say(broken > 6 || broken > 0 && broken == named ? "offline" : "covered", got);
         });
     }
 
-    private static int fetch(String id, String dir, String name) {
+    private static int fetch(String id, String home, String name, boolean follow) {
         HttpURLConnection c = null;
         try {
-            String n = name.replaceAll("[&*/:`<>?\\\\|\"]", "_");
-            c = (HttpURLConnection) new URL("https://thumbnails.libretro.com/" + enc(dir) + "/Named_Boxarts/" + enc(n) + ".png").openConnection();
+            c = (HttpURLConnection) new URL("https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/Named_Boxarts/" + enc(name) + ".png").openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "DEM-OS launcher");
             int r = c.getResponseCode();
-            if (r != 200 && r != 404) why = "the server said " + r;
-            if (r == 200) try (InputStream in = c.getInputStream()) { return save(id, all(in, 12 << 20)) ? 200 : 404; }
-            return r;
+            if (r != 200) { why = "the server said " + r; return r; }
+            byte[] b;
+            try (InputStream in = c.getInputStream()) { b = all(in, 12 << 20); }
+            String t = b.length < 300 ? new String(b, StandardCharsets.UTF_8).trim() : "";             // the collection uses small files that only name another one
+            if (follow && t.endsWith(".png") && !t.contains("/")) return fetch(id, home, t.substring(0, t.length() - 4), false);
+            return save(id, b) ? 200 : 404;
         } catch (Exception e) {
             why = String.valueOf(e);
             return -1;

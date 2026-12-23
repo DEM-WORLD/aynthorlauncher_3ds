@@ -115,8 +115,10 @@ check('Home comes back', home()); time.sleep(2)
 at_('switch', 'Harbor of Kites'); ev("dem.press('x'),1"); time.sleep(.8); print('  ', ev("document.querySelector('#acts').innerText").replace(chr(10), ' | ')); print('  ', pick('Play with another app')); time.sleep(.8); print('  ', pick('Play with Peanuts Native'))
 r = until(lambda: any('peanuts' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Peanuts Native gets the .nup and its path', r and 'READ=NUP-HARBOR' in l and 'game=/storage/emulated/0/ROMs/switch/built/' in l, l[:400]); home(); time.sleep(2)
-n = len(said()); opn('switch', 'Harbor of Kites'); r = until(lambda: len(said()) > n, 25)
-check('remembers the last choice for that game', r and 'peanuts' in said()[-1], (said() or [''])[-1][:120]); home(); time.sleep(2)
+front = lambda w: until(lambda: w in resumed().get(0, ''), 25)            # an app that is still running with this game only comes back to the front
+opn('switch', 'Harbor of Kites'); check('remembers the last choice for that game', front('peanuts'), str(resumed())); home(); time.sleep(2)
+n = len(said()); opn('switch', 'Night Ferry'); time.sleep(.5); pick('Play with Eden'); r = until(lambda: len(said()) > n, 25)
+check('another game in an emulator that is still running', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
 n = len(said()); opn('nds', 'Pocket Lighthouse'); r = until(lambda: len(said()) > n, 25); l = (said() or [''])[-1]
 check('melonDS can read a file it is only told about in words', r and 'READ=NDS-LIGHTHOUSE' in l and 'uri=content://' in l, l[:400]); home(); time.sleep(2)
 opn('nds', 'Pocket Lighthouse') if False else None
@@ -137,7 +139,7 @@ opn('gb', 'Nothing'); time.sleep(3); shot('g5-cover'); ev("dem.press('b'),1")
 # restart
 sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME); until(lambda: 'bot: ready' in log(), 60); time.sleep(8)
 check('all there after a restart', 'Riddle Train' in str(F()) and 'Harbor of Kites' in str(F()), str(F())); shot('g6-restart')
-n = len(said()); opn('switch', 'Harbor of Kites'); check('and still plays', until(lambda: len(said()) > n, 25) and 'READ=NUP-HARBOR' in said()[-1], (said() or [''])[-1][:200]); home()
+n = len(said()); sh('am force-stop dev.nxnative.android.peanuts'); opn('switch', 'Harbor of Kites'); check('and still plays', until(lambda: len(said()) > n, 25) and 'READ=NUP-HARBOR' in said()[-1], (said() or [''])[-1][:200]); home()
 ev("dem.CK.start(),1"); r = until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3); t = str(ev("document.getElementById('ckl').innerText")).replace('\n', ' | ')
 check('the check-up agrees', r and 'Games' in t and 'put back' not in t, t[:900]); key(A, second); time.sleep(2)
 # removing

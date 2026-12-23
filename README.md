@@ -49,7 +49,7 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - Android hides CPU and GPU temperatures on some devices. The monitor leaves out what it can't read.
 - Games are sorted by the folder they are in (`switch`, `3ds`, `nds`, `gc`, `wii`, `wiiu`, `n64`, `gba`, `gbc`, `gb`, `snes`,
   `nes`, `psx`, `ps2`, `psp`, `dc`, `saturn`, `md`, `sms`, `gg`) or, where it is clear, by their file type. DEM//OS contains no games and
-  no emulators. Covers come from the [libretro thumbnails](https://thumbnails.libretro.com/) collection.
+  no emulators. Covers come from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) collection; titles are matched on the device.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
 
 Made by [DEM](https://dem-world.github.io/DEM/). [Instagram](https://www.instagram.com/dr.dem_/), [Ko-fi](https://ko-fi.com/drdem)
