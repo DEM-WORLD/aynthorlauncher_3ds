@@ -320,6 +320,21 @@ key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
 check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
+# every style, one after the other, with a picture of one's own as the background
+ev("(()=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;const x=c.getContext('2d');for(let i=0;i<40;i++){x.fillStyle=`hsl(${i*9},90%,55%)`;x.fillRect(i*48,0,48,1080)}dem.s.p1=c.toDataURL('image/jpeg',.85);dem.put('pat',dem.s.pat)})(),1")
+time.sleep(3); n = log().count(': ready'); r0 = log().count('Restarted the')
+ev("dem.set.open('look'),1"); time.sleep(2)
+styles, bad = ev("document.querySelectorAll('.th').length"), []
+for i in range(int(styles or 0) if str(styles).isdigit() else 0):
+    ev(f"document.querySelectorAll('.th')[{i}].click()"); time.sleep(1.2)
+    shot('style'); shots.pop(); b, of = black('style')
+    own = ev("String(dem.A().wk||'').slice(0,1)+(dem.A().T.w1?1:0)", 'top')
+    if b > of * .5 or own != 'p1':
+        bad.append((ev('dem.s.t'), b, own))
+ev("dem.set.close(),1"); time.sleep(2); shot('16-own-picture')
+check('every style, top screen never black, own background kept', not bad and str(styles).isdigit() and styles > 10, f'{styles} styles, bad {bad}')
+check('and no screen had to restart for it', log().count(': ready') == n and log().count('Restarted the') == r0, f"{log().count('Restarted the') - r0} restarts")
+ev("dem.s.p1=null;dem.theme('Dem//Origin');1"); time.sleep(2)
 n = log().count(': ready')
 ev("dem.CK.start(),1"); time.sleep(6); shot('17-checkup')
 r = until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3)
