@@ -114,7 +114,7 @@ final class Hub {
     /** Puts our own menu window on a screen, over whatever is there. */
     static void home(String w, boolean quiet) {
         go(w, quiet, false);
-        settle(w, System.currentTimeMillis(), 3);
+        settle(w, 3, false);
     }
 
     private static final Runnable[] waiting = new Runnable[2];
@@ -126,16 +126,23 @@ final class Hub {
         waiting[n] = null;
     }
 
-    /** Now and then Android agrees to bring a window back and then leaves the other app in front. Look, and ask again. */
-    private static void settle(String w, long since, int tries) {
+    /**
+     * Now and then Android agrees to bring a window back and then leaves the other app in front, or an app that was
+     * still opening puts itself on top again. So look, ask again if need be, and look once more after it came back.
+     */
+    static void settle(String w, int tries, boolean came) {
         leave(w);
         Runnable r = () -> {
             ScreenActivity a = "bot".equals(w) ? bottom : top;
-            if (tries <= 0 || !awake() || locked() || (a != null && (a.resumed || a.resumedAt >= since))) return;
+            if (tries <= 0 || !awake() || locked()) return;
             if ("bot".equals(w) && secondDisplay(app) == null) return;
+            if (a != null && a.shown && a.resumed) {
+                if (!came) settle(w, 1, true);
+                return;
+            }
             log("hub", "the " + w + " window did not come back, asking again");
             go(w, true, tries == 1);
-            settle(w, since, tries - 1);
+            settle(w, tries - 1, false);
         };
         waiting["bot".equals(w) ? 1 : 0] = r;
         ui.postDelayed(r, 2200);
@@ -208,10 +215,13 @@ final class Hub {
         return r != null && r.isRoleAvailable(RoleManager.ROLE_HOME) && r.isRoleHeld(RoleManager.ROLE_HOME);
     }
 
+    /** Asks once. If Android ever drops the menu as the Home app by itself, as it does after a crash, it asks once more. */
     static void askToBeHome(Activity a) {
-        if (asked || isHome() || app.getSharedPreferences("crash", 0).getBoolean("asked", false)) return;
+        android.content.SharedPreferences p = app.getSharedPreferences("crash", 0);
+        if (isHome()) { p.edit().putBoolean("was", true).putBoolean("asked", true).apply(); return; }
+        if (asked || (p.getBoolean("asked", false) && !p.getBoolean("was", false))) return;
         asked = true;
-        ui.postDelayed(() -> { if (!a.isDestroyed()) { app.getSharedPreferences("crash", 0).edit().putBoolean("asked", true).apply(); role(a); } }, 2500);
+        ui.postDelayed(() -> { if (!a.isDestroyed() && !isHome()) { p.edit().putBoolean("asked", true).putBoolean("was", false).apply(); role(a); } }, 2500);
     }
 
     static void role(Activity a) {

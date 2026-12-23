@@ -76,6 +76,12 @@ final class Bridge {
         Hub.ui.post(() -> Hub.home(w, true));
     }
 
+    /** Home was pressed: see to it that the menu really is, and stays, on this screen. */
+    @JavascriptInterface
+    public void stay(String w) {
+        Hub.ui.post(() -> Hub.settle(w, 3, false));
+    }
+
     @JavascriptInterface
     public boolean isShown(String w) {
         ScreenActivity s = "bot".equals(w) ? Hub.bottom : Hub.top;

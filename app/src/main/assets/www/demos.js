@@ -532,13 +532,14 @@ function heroInk(g,now,it){if(!it)return wheel(g,now);if(it.w){heroW(g,now,it);r
 // ---------- the clock that drives it all; it stops completely when nothing is moving
 let raf=0,prev=0,since_=0,lastT=0,lastS=0,frames=0,slow=[],ms=0,pend={top:0,bot:0};const frozen={top:0,bot:0};
 function wake(){dirtyB=dirtyT=true;const n=now_();if(!asleep){if(!covered()&&!pend.bot&&(!TOPW||set.on))pend.bot=n;if(!coveredT()&&!pend.top&&A)pend.top=n}share();if(!raf&&ok()){prev=n;raf=requestAnimationFrame(tick)}}
+let holdTill=0;                                                             // an app is just opening over this window: leave it the graphics chip
 const drawn=(k,f)=>{if(frozen[k])return;f();pend[k]=0};
 function tick(now){raf=0;const real=Math.max(0,now-prev)/1000,dt=Math.min(.034,real)*s.spd;prev=now;if(document.hidden||asleep||!ok()||(A&&!A.F&&!run_.top)||!B.F||(A&&A.g.isContextLost())||B.g.isContextLost())return;
  try{const t0=now_();frames++;let mv=false;const n=Math.max(1,Math.ceil(dt/.006));for(const z of springs){let m;for(let i=0;i<n;i++)m=z.step(dt/n);if(m)mv=true;else if(z.v!==z.t)z.set(z.t);if(!isFinite(z.v)){z.set(isFinite(z.t)?z.t:0);log('A movement value broke and was reset',1)}}
  if(launch){launch.t+=Math.min(.12,real)*(s.launch&&!still?1:4);mv=true;if(launch.t>1.05&&!APP)opened();else if(APP)launch.t=Math.min(launch.t,1.05)}
  const busy=run_.top||run_.bot,idle=(now-lastTouch)/1000,target=!s.idle||DBG||still||busy||idle>30?0:1;sway+=(target-sway)*Math.min(1,dt*1.5);if((sway<.01&&!target)||run_.top)sway=0;
  const li=-.95+tiltX.v*.9,ly=-.8+tiltY.v*.5,m=Math.hypot(li,ly);look_.light=[li/m,ly/m];
- const wB=(B.host?A:B).busy(),wT=!!A&&(A===(B.host?A:B)?wB:A.busy());since_+=real;const rec=liveDisc(),spT=!set.on&&!coveredT()&&spinning()&&cur()&&cur().w==='record';if(rec||spT)spinA=(spinA+Math.min(.1,real)*2.6)%6.2832;armA+=((media.play?1:0)-armA)*Math.min(1,dt*5);if(Math.abs((media.play?1:0)-armA)>.01&&hasW('record'))mv=true;
+ const held=now_()<holdTill,wB=held||(B.host?A:B).busy(),wT=!!A&&(A===(B.host?A:B)?wB:held||A.busy());since_+=real;const rec=liveDisc(),spT=!set.on&&!coveredT()&&spinning()&&cur()&&cur().w==='record';if(rec||spT)spinA=(spinA+Math.min(.1,real)*2.6)%6.2832;armA+=((media.play?1:0)-armA)*Math.min(1,dt*5);if(Math.abs((media.play?1:0)-armA)>.01&&hasW('record'))mv=true;
  const dr=s.move==='drift'&&sway>0,beat=now-lastT>30,sb=(rec&&!covered()&&!set.on||spT)&&now-lastS>30;if(sb)lastS=now;if(mv||dirtyB||(dr&&beat)||(sb&&rec)){dirtyB=wB;if(!wB)drawn('bot',()=>{drawB();if(set.on)mini()})}if(mv||dirtyT||(sb&&spT)||((sway>0||dr)&&beat&&!(set.on&&!dr))){dirtyT=wT;if(!wT){lastT=now;if(A)drawn('top',()=>drawT(now))}}
  ms=ms*.9+(now_()-t0)*.1;if(!wB&&!wT){if(mv&&since_>0&&since_<.2&&!DBG)fpsNow=fpsNow?fpsNow*.93+.07/since_:1/since_;pace(since_,mv);since_=0}else if(!mv)since_=0;if(s.fps)$('fps').textContent=`${ms.toFixed(1)} ms a frame, ${(A||B).W}\u00d7${(A||B).H}`;
  if(mv||sway>0||dirtyB||dirtyT||(rec&&!covered()&&!set.on)||spT)raf=requestAnimationFrame(tick)}catch(e){trouble(e)}}
@@ -875,7 +876,9 @@ let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.
  if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';
   // Android knows which of our windows is showing. Its word counts, not what the menu remembers
   if(m.top!==undefined)for(const k of BOTW?['top','bot']:['top']){if(!m[k]&&!run_[k]&&k!==w)run_[k]={n:'Another app'};if(m[k]&&run_[k]&&!launch)close_(k)}
-  if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();return}
+  if(m.was){if(s.homeAll&&run_[o])N('home',o);if(set.on)set.close()}else home();
+  // while apps are still opening or closing, Android can report late. So look again a moment later
+  if(m.top!==undefined)for(const k of BOTW?['top','bot']:['top'])if(k===w||s.homeAll||!m.was)N('stay',k);return}
  if(m.e==='sleep'){if(!slept){slept=1;for(const k of['top','bot'])if(!TOPW)tally(k)}return}
  if(m.e==='wake'){lookSoon();slept=0;pend.top=pend.bot=0;for(const k of['top','bot'])if(run_[k])since[k]=now_();ready();wake();if(BOTW)setTimeout(()=>{if(run_.bot&&s.wake_==='menu'){log('Woke up: put the menu back on the bottom screen');N('home','bot')}else if(!run_.bot&&!N('isShown','bot')){log('Another app was on the bottom screen after sleep, so the menu came back',1);N('home','bot')}},900);return}
  if(m.e==='apps'){if(TOPW)return;if(!readApps())return;const seen=new Set(hid.filter(i=>APPS[i]));hid=[...seen];const sv_=appsLate&&store.get('menu'),p=sv_&&sv_.slots?sv_.slots:pack(slots);appsLate=false;dir=null;slots=pad(unpack(p,seen),24);fresh_=true;const n=rescue();fresh_=false;if(n)log(`${n} new app${n>1?'s':''} on the menu`);load();build('grid');return}
@@ -885,7 +888,7 @@ let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.
  if(m.e==='net'){const f=NET[m.id];delete NET[m.id];if(f){let d=null;if(m.ok)try{d=JSON.parse(m.body)}catch(e){}f(d)}return}
  if(m.e==='status')return status(m);if(m.e==='trouble')return log(m.m,1);if(m.e==='panic'){tidy();redraw('L and R were held, so both screens restarted');return}
  if(m.e==='tilt'&&s.tilt&&!still){tiltX.t=cl(m.x,-1,1);tiltY.t=cl(m.y,-1,1);if(!raf&&sway>0)wake();return}};
-self.demBeat=()=>1;
+self.demBeat=()=>1;self.demHold=v=>{holdTill=v?now_()+1200:0;if(!v)wake()};
 // started before Android could list the apps: ask again until it can, and leave the saved menu alone until then
 if(appsLate)(function again(n){setTimeout(()=>{demNative({e:'apps'});if(Object.keys(APPS).length<2&&n<30)again(n+1)},1000)})(0);
 function status(m){if(bat_.p!==m.bat||bat_.chg!==!!m.chg){bat_={p:m.bat,chg:!!m.chg};wbump('tank')}const b=$('dev').querySelector('.bat');b.style.setProperty('--bat',m.bat+'%');b.classList.toggle('chg',!!m.chg);b.classList.toggle('low',m.bat<=15&&!m.chg);$('dev').querySelector('.wifi').textContent=m.net;[...$('dev').querySelectorAll('.stat svg:first-child rect')].forEach((r,i)=>r.setAttribute('opacity',i<m.sig?1:.28))}
