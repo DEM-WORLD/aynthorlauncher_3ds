@@ -92,6 +92,13 @@ def opn(folder, game):
     ev(f"(()=>{{const c=[...document.querySelectorAll('#fcells .cell')].find(c=>c.ariaLabel==='{game}');c.click();if(!dem.st().sheet&&!dem.st().launch)c.click()}})()"); time.sleep(.8)
 
 
+def at_(folder, game):
+    """Puts the cursor on a game without opening it."""
+    ev("dem.press('home'),1"); time.sleep(.4)
+    ev(f"(()=>{{const i=dem.slots.findIndex(t=>t&&t.L==='{folder}');const c=document.querySelectorAll('#cells .cell')[i];c.click();if(!dem.st().dir)c.click()}})()"); time.sleep(.8)
+    ev(f"(()=>{{const l=[...document.querySelectorAll('#fcells .cell')],i=l.findIndex(c=>c.ariaLabel==='{game}');if(dem.st().dsel!==i)l[i].click()}})()"); time.sleep(.5)
+
+
 def home():
     time.sleep(1); sh('input keyevent 3')
     return until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 20)
@@ -105,7 +112,7 @@ pick('Play with Eden'); r = until(lambda: any('eden' in l for l in said()), 25);
 check('Eden gets the .nsp and can read it, on top', r and 'READ=NSP-HARBOR' in l and 'display=0' in l and 'data=content://' in l, l[:400])
 check('the menu stays below', 'BottomActivity' in resumed().get(second, ''), str(resumed())); shot('g4-eden')
 check('Home comes back', home()); time.sleep(2)
-ev("dem.press('x'),1"); time.sleep(.6); pick('Play with another app'); time.sleep(.6); pick('Play with Peanuts Native')
+at_('switch', 'Harbor of Kites'); ev("dem.press('x'),1"); time.sleep(.8); print('  ', ev("document.querySelector('#acts').innerText").replace(chr(10), ' | ')); print('  ', pick('Play with another app')); time.sleep(.8); print('  ', pick('Play with Peanuts Native'))
 r = until(lambda: any('peanuts' in l for l in said()), 25); l = (said() or [''])[-1]
 check('Peanuts Native gets the .nup and its path', r and 'READ=NUP-HARBOR' in l and 'game=/storage/emulated/0/ROMs/switch/built/' in l, l[:400]); home(); time.sleep(2)
 n = len(said()); opn('switch', 'Harbor of Kites'); r = until(lambda: len(said()) > n, 25)
@@ -125,7 +132,7 @@ ev("Thor.gamesDo('scan')"); check('looking again finds the new one and drops the
 # covers
 ic = lambda n: ev("(()=>{let g;dem.slots.forEach(t=>t&&t.f&&t.f.forEach(x=>{if(x&&x.n===%s)g=x}));const x=new XMLHttpRequest();x.open('GET','icon/'+encodeURIComponent(g.i),false);x.send();return x.status+' '+x.responseText.length})()" % json.dumps(n))
 check('a cover next to the games is used', str(ic('The Acorn Quest')).startswith('200'), str(ic('The Acorn Quest'))); check('no cover is no error', str(ic('Pocket Lighthouse')).startswith('404'), str(ic('Pocket Lighthouse')))
-ev("Thor.gamesDo('covers')"); r = until(lambda: str(ic('Tetris')).startswith('200'), 60, 2); check('missing covers come from the libretro collection when asked', r, str(ic('Tetris')))
+ev("Thor.gamesDo('covers')"); r = until(lambda: str(ic('Tetris')).startswith('200'), 60, 2); print('\n'.join(l for l in log().splitlines() if l.startswith('games:'))[-1500:]); check('missing covers come from the libretro collection when asked', r, str(ic('Tetris')))
 opn('gb', 'Nothing'); time.sleep(3); shot('g5-cover'); ev("dem.press('b'),1")
 # restart
 sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME); until(lambda: 'bot: ready' in log(), 60); time.sleep(8)
@@ -143,11 +150,12 @@ check('no access to all files was asked', 'MANAGE_EXTERNAL_STORAGE' not in sh(f'
 bad = [l for l in sh('logcat -d -b events | grep -E "am_anr|am_crash"').splitlines() if PKG in l]
 check('never froze or crashed', not bad, str(bad)[:400])
 check('no script errors', not re.search(r'Error: |mistake', log()), str(re.findall(r'.*(?:Error: |mistake).*', log())[:3]))
+print('LOG', '\nLOG '.join(l[:260] for l in log().splitlines() if 'state' not in l and not l.startswith('---'))[-6000:], flush=True)
+good = sum(o for _, o in results); print(good, 'of', len(results), flush=True)
 import base64
 for n in shots:
     try:
-        im = Image.open(f'{OUT}/{n}.png').convert('RGB'); im.thumbnail((960, 540)); b = io.BytesIO(); im.save(b, 'JPEG', quality=62); print('SHOT', n, base64.b64encode(b.getvalue()).decode())
+        im = Image.open(f'{OUT}/{n}.png').convert('RGB'); im.thumbnail((800, 450)); b = io.BytesIO(); im.save(b, 'JPEG', quality=60); print('SHOT', n, base64.b64encode(b.getvalue()).decode(), flush=True)
     except Exception as e:
-        print('no picture', n, e)
-print('LOG', '\nLOG '.join(l[:260] for l in log().splitlines() if 'state' not in l and not l.startswith('---'))[-6000:])
-good = sum(o for _, o in results); print(good, 'of', len(results)); sys.exit(0 if good == len(results) else 1)
+        print('no picture', n, e, flush=True)
+sys.exit(0 if good == len(results) else 1)

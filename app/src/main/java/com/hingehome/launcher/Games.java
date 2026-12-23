@@ -487,8 +487,11 @@ final class Games {
     }
 
     /** Fetches missing covers from the libretro project's free collection. Runs only when you ask for it, and sends nothing but the name in the address. */
+    private static volatile String why = "";
+
     static void getCovers() {
         stopCovers = false;
+        why = "";
         List<JSONObject> l;
         synchronized (Games.class) { ready(); l = new ArrayList<>(games.values()); }
         web.execute(() -> {
@@ -508,8 +511,9 @@ final class Games {
                 }
                 if (seen % 5 == 0 || seen == todo) { say("covers", seen + " of " + todo); if (got > 0) changed(); }
             }
+            Hub.log("games", "covers: " + got + " added, " + seen + " of " + todo + " looked for" + (why.isEmpty() ? "" : ", " + why));
             changed();
-            say(broken > 6 ? "offline" : "covered", got);
+            say(broken > 6 || broken > 0 && broken == seen ? "offline" : "covered", got);
         });
     }
 
@@ -523,9 +527,11 @@ final class Games {
             c.setInstanceFollowRedirects(false);
             c.setRequestProperty("User-Agent", "DEM-OS launcher");
             int r = c.getResponseCode();
+            if (r != 200 && r != 404) why = "the server said " + r;
             if (r == 200) try (InputStream in = c.getInputStream()) { return save(id, all(in, 12 << 20)) ? 200 : 404; }
             return r;
         } catch (Exception e) {
+            why = String.valueOf(e);
             return -1;
         } finally {
             if (c != null) c.disconnect();
