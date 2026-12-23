@@ -157,7 +157,7 @@ good = sum(o for _, o in results); print(good, 'of', len(results), flush=True)
 import base64
 for n in shots:
     try:
-        im = Image.open(f'{OUT}/{n}.png').convert('RGB'); im.thumbnail((800, 450)); b = io.BytesIO(); im.save(b, 'JPEG', quality=60); print('SHOT', n, base64.b64encode(b.getvalue()).decode(), flush=True)
+        im = Image.open(f'{OUT}/{n}.png').convert('RGB'); im.thumbnail((720, 405)); b = io.BytesIO(); im.save(b, 'JPEG', quality=50); time.sleep(1.5); print('SHOT', n, base64.b64encode(b.getvalue()).decode(), flush=True)
     except Exception as e:
         print('no picture', n, e, flush=True)
 sys.exit(0 if good == len(results) else 1)
