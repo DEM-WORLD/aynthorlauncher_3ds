@@ -14,3 +14,5 @@ dependencyResolutionManagement {
 }
 rootProject.name = "DEM-OS"
 include ':app'
+// only for the test on the emulator, never part of a release
+if (System.getenv('STANDIN')) { include ':standin'; project(':standin').projectDir = file('test/standin') }

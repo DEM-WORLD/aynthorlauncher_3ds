@@ -51,6 +51,13 @@ final class Bridge {
     /** Opens an app on the screen that was picked. */
     @JavascriptInterface
     public boolean launch(String id, String w) {
+        if (id.startsWith("game:")) return onUi(() -> {
+            String[] g = id.split("\\|", 2);
+            Hub.leave(w);
+            String no = Games.play(a, g[0], g.length > 1 ? g[1] : "", Hub.displayOf(w));
+            if (no != null) { JSONObject o = Hub.msg("gamesay", null); o.put("k", "fail").put("v", no); ScreenActivity m = Hub.main(); if (m != null) m.tell(o); }
+            return no == null;
+        }, false);
         return onUi(() -> {
             String[] p = id.split("/", 2);
             Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
@@ -130,6 +137,29 @@ final class Bridge {
     @JavascriptInterface
     public void media(String k) {
         Hub.ui.post(() -> Media.control(k));
+    }
+
+    // ---- your own games
+    @JavascriptInterface
+    public String games() {
+        return Games.tell();
+    }
+
+    @JavascriptInterface
+    public void gamesDo(String what, String arg) {
+        switch (what) {
+            case "pick": Hub.ui.post(() -> Games.pick(a)); break;
+            case "drop": Games.drop(arg); break;
+            case "scan": Games.scan(); break;
+            case "covers": Games.getCovers(); break;
+            case "stop": Games.stopCovers = true; break;
+            default: break;
+        }
+    }
+
+    @JavascriptInterface
+    public boolean cover(String id, String data) {
+        return Games.setCover(id, data);
     }
 
     // ---- widgets

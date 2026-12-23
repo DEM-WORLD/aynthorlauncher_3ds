@@ -249,6 +249,7 @@ public abstract class ScreenActivity extends Activity {
     @Override
     protected void onActivityResult(int code, int result, Intent d) {
         super.onActivityResult(code, result, d);
+        if (code == 9) Games.picked(result == RESULT_OK && d != null ? d.getData() : null);
         if (code == 7) Hub.picked(this, result == RESULT_OK && d != null ? d.getData() : null);
     }
 }
