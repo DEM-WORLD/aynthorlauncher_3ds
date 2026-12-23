@@ -102,7 +102,7 @@ final class Bridge {
 
     @JavascriptInterface
     public void ready(String who) {
-        Hub.ui.post(() -> { a.ready = true; Hub.log(who, "ready"); Hub.status(); });
+        Hub.ui.post(() -> { a.ready = true; a.fitIn(300); Hub.log(who, "ready"); Hub.status(); });
     }
 
     /** On only while testing: adb shell setprop log.tag.DEMOS VERBOSE */
