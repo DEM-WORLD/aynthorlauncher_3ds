@@ -26,6 +26,9 @@ ev("dem.theme('Dem//Origin')"); ev("dem.set.open('games'),1"); time.sleep(2)
 shot('g1-settings')
 
 
+F = lambda: ev("JSON.stringify(dem.slots.filter(t=>t&&t.L).map(t=>[t.L,t.f.filter(Boolean).map(g=>g.n)]))")
+
+
 def screen(d):
     """Everything readable on one screen, with where it is."""
     x = sh('uiautomator dump --windows /sdcard/w.xml >/dev/null 2>&1; cat /sdcard/w.xml')
@@ -57,19 +60,25 @@ def tap(words, d, t=20):
 ev("[...document.querySelectorAll('#setb .row')].find(r=>/games folder/.test(r.textContent)).click()")
 r = until(lambda: any(PKG not in v for v in resumed().values()), 25)
 d = next((k for k, v in resumed().items() if PKG not in v), second)
-check('the folder picker opens', r, str(resumed())); time.sleep(3)
+check('the folder picker opens on the bottom', r and d == second, str(resumed())); time.sleep(2)
+sh(f'input -d {second} keyevent 4'); time.sleep(3)
+check('closing it without choosing is fine', until(lambda: 'BottomActivity' in resumed().get(second, ''), 15) and F() == '[]', str(resumed()))
+# the tool that reads the screen only sees the top one, so the choosing itself happens there
+ev("Thor.gamesDo('pick')", 'top'); d = 0
+until(lambda: PKG not in resumed().get(0, PKG), 25); time.sleep(4); shot('g1-picker')
 if not any(s[0] == 'ROMs' for s in screen(d)):
     tap(['Show roots'], d, 6); tap(['Android SDK built for x86_64', 'sdk_gphone64_x86_64', 'Internal storage'], d, 6)
 tap(['ROMs'], d); tap(['Use this folder'], d); tap(['Allow'], d)
 check('games are found', until(lambda: re.search(r'games: (\d+) found', log()), 40), str(re.findall(r'(?:games|bot): .*(?:found|added).*', log())[-3:]))
-F = lambda: ev("JSON.stringify(dem.slots.filter(t=>t&&t.L).map(t=>[t.L,t.f.filter(Boolean).map(g=>g.n)]))")
 want = {'switch': ['Harbor of Kites', 'Night Ferry'], 'n3ds': ['Cloud Baker'], 'nds': ['Pocket Lighthouse'], 'gba': ['The Acorn Quest'], 'psx': ['Neon Dune'], 'gb': ['Tetris']}
-got = until(lambda: json.loads(F() or '[]'), 20) or []
+until(lambda: F() != '[]', 20); got = json.loads(F() if str(F()).startswith('[') else '[]')
 check('a folder for each console, each game once, no updates or saves', {k: v for k, v in got} == want, str(got))
 check('the top window has them too', until(lambda: ev("dem.slots.filter(t=>t&&t.L).length", 'top') == 6, 10), str(ev("dem.slots.filter(t=>t&&t.L).length", 'top')))
 time.sleep(1); shot('g2-settings')
 rows = ev("[...document.querySelectorAll('#setb .row')].map(r=>[...r.children].map(c=>c.textContent).join('=')).join(' | ')"); print('  ', rows)
 check('knows which apps are there', 'Switch opens with=Ask me' in str(rows) and 'DS opens with=melonDS' in str(rows) and '3DS opens with=No app yet' in str(rows))
+if not got:
+    print('PICKER', [x[0] for x in screen(0)][:60]); print(sh('dumpsys activity activities | grep -E "ResumedActivity"')); print('\n'.join(log().splitlines()[-30:])[-2500:]); sys.exit(1)
 ev("dem.set.close(),1"); time.sleep(1)
 
 
@@ -120,7 +129,7 @@ ev("Thor.gamesDo('covers')"); r = until(lambda: str(ic('Tetris')).startswith('20
 opn('gb', 'Nothing'); time.sleep(3); shot('g5-cover'); ev("dem.press('b'),1")
 # restart
 sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME); until(lambda: 'bot: ready' in log(), 60); time.sleep(8)
-check('all there after a restart', json.loads(F() or '[]') and 'Riddle Train' in F() and 'Harbor of Kites' in F(), str(F())); shot('g6-restart')
+check('all there after a restart', 'Riddle Train' in str(F()) and 'Harbor of Kites' in str(F()), str(F())); shot('g6-restart')
 n = len(said()); opn('switch', 'Harbor of Kites'); check('and still plays', until(lambda: len(said()) > n, 25) and 'READ=NUP-HARBOR' in said()[-1], (said() or [''])[-1][:200]); home()
 ev("dem.CK.start(),1"); r = until(lambda: ev("document.getElementById('ck').className") == 'fin', 240, 3); t = str(ev("document.getElementById('ckl').innerText")).replace('\n', ' | ')
 check('the check-up agrees', r and 'Games' in t and 'put back' not in t, t[:900]); key(A, second); time.sleep(2)
@@ -128,7 +137,7 @@ check('the check-up agrees', r and 'Games' in t and 'put back' not in t, t[:900]
 after = sh('find /sdcard/ROMs -type f | sort | xargs -d "\\n" md5sum')
 lines_ = lambda s: {l for l in s.splitlines() if 'Night Ferry' not in l and 'Riddle Train' not in l}
 check('not one of your files was touched', lines_(before) == lines_(after), str(lines_(before) ^ lines_(after))[:300])
-root = json.loads(ev("JSON.stringify(Thor.games().roots)"))[0]['u']; ev(f"Thor.gamesDo('drop',{json.dumps(root)})")
+root = (json.loads(ev("JSON.stringify(Thor.games().roots)") or '[]') or [{'u': ''}])[0]['u']; ev(f"Thor.gamesDo('drop',{json.dumps(root)})")
 check('taking the folder off clears the menu', until(lambda: F() == '[]', 20), str(F())); check('and keeps the files', 'NSP-HARBOR' in sh('cat "/sdcard/ROMs/switch/Harbor of Kites [0100ABCD00010000][v0].nsp"'))
 check('no access to all files was asked', 'MANAGE_EXTERNAL_STORAGE' not in sh(f'dumpsys package {PKG}'))
 bad = [l for l in sh('logcat -d -b events | grep -E "am_anr|am_crash"').splitlines() if PKG in l]
