@@ -762,7 +762,7 @@ const usePal=p=>{MAIN.forEach(([k],i)=>{if(i===0)setMain('bg',p[1])});setMain('p
 const set=(()=>{
  const hist=[];let on=false,drawn_='',page='home',back=[],rows=[],ed=null,lastK='',lastAt=0,arm='';
  const mark=k=>{const n=now_();if(k===lastK&&n-lastAt<900){lastAt=n;return}lastK=k;lastAt=n;hist.push(JSON.stringify({...s,saves:0}));if(hist.length>25)hist.shift()};
- const undo=()=>{const h=hist.pop();lastK='';if(!h)return toast('Nothing to undo.');s={...clean(JSON.parse(h)),saves:s.saves};all();draw(1);toast('Undone.')};
+ const undo=()=>{const h=hist.pop();lastK='';if(!h)return toast('Nothing to undo.');const f=s.gf;s={...clean(JSON.parse(h)),saves:s.saves,gx:s.gx,gp:s.gp,opt:s.opt};all();if(s.gf!==f)regroup();draw(1);toast('Undone.')};
  const PCT=v=>Math.round(v*100)+'%',WALL=['pat','p1','p2','c'],
  // [type, key, name, help, options]
  r=(k,n,h,o={})=>({y:'range',k,n,h,min:0,max:1,by:.05,f:PCT,...o}),t=(k,n,h)=>({y:'tog',k,n,h}),p=(k,n,h,o)=>({y:'pick',k,n,h,o}),a=(n,h,go,o={})=>({y:'act',n,h,go,...o}),c=(k,n,h,m)=>({y:'color',k,n,h,main:m}),sub=(n,h,to)=>({y:'act',n,h,go:()=>go(to),sub:1});
