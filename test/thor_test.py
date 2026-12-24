@@ -547,7 +547,7 @@ whole('11-two-again')
 mem = sh(f'dumpsys meminfo {PKG} | grep -E "TOTAL PSS|TOTAL RSS"').strip()
 print('memory', mem)
 print('webview memory', sh('dumpsys meminfo | grep -iE "hingehome|webview:sandboxed" | head -6').strip())
-errs = [l for l in log().splitlines() if 'ERROR' in l or 'Error:' in l]
+errs = [l for l in log().splitlines() if ('ERROR' in l or 'Error:' in l) and not re.search(r'mailbox|shared image', l)]     # Chromium's own note about a video picture that was already gone
 check('no script errors', not errs, ' | '.join(errs[:4]))
 open(f'{OUT}/demos.log', 'w').write(log())
 open(f'{OUT}/logcat.txt', 'w').write(adb('logcat', '-d', '-t', '4000'))
