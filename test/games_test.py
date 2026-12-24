@@ -145,6 +145,9 @@ opn('switch', 'Harbor of Kites'); check('remembers the last choice for that game
 n = len(said()); opn('switch', 'Night Ferry'); time.sleep(.5); pick('Play with Eden'); r = until(lambda: len(said()) > n, 25)
 check('another game in an emulator that was open before', r and 'READ=XCI-FERRY' in said()[-1] and 'eden' in resumed().get(0, ''), (said() or [''])[-1][:300]); home(); time.sleep(2)
 n = len(said()); opn('nds', 'Pocket Lighthouse'); r = until(lambda: len(said()) > n, 25); l = (said() or [''])[-1]
+if not r:
+    print('STUCK bottom', ev("JSON.stringify([dem.st(),document.hidden,document.getElementById('acts').innerText,dem.log.slice(-8).map(x=>x.m)])")); print('STUCK top', ev("JSON.stringify([JSON.parse(demT.why),document.hidden])", 'top')); shot('stuck')
+    print('STUCK', resumed(), '\n'.join(log().splitlines()[-40:])[:5000])
 check('melonDS can read a file it is only told about in words', r and 'READ=NDS-LIGHTHOUSE' in l and 'uri=content://' in l, l[:400]); home(); time.sleep(2)
 opn('nds', 'Pocket Lighthouse') if False else None
 ev("(()=>{let g;dem.slots.forEach(t=>t&&t.f&&t.f.forEach(x=>{if(x&&x.n==='Pocket Lighthouse')g=x}));g.on='bot';dem.reb()})()"); n = len(said()); opn('nds', 'Pocket Lighthouse')
@@ -184,7 +187,7 @@ check('the check-up agrees', r and 'Games' in t and 'put back' not in t, t[:900]
 after = sh('find /sdcard/ROMs -type f | sort | xargs -d "\\n" md5sum')
 lines_ = lambda s: {l for l in s.splitlines() if 'Night Ferry' not in l and 'Riddle Train' not in l}
 check('not one of your files was touched', lines_(before) == lines_(after), str(lines_(before) ^ lines_(after))[:300])
-root = (json.loads(ev("JSON.stringify(Thor.games().roots)") or '[]') or [{'u': ''}])[0]['u']; ev(f"Thor.gamesDo('drop',{json.dumps(root)})")
+rs = str(ev("JSON.stringify(Thor.games().roots)")); root = ((json.loads(rs) if rs.startswith('[') else []) or [{'u': ''}])[0]['u']; ev(f"Thor.gamesDo('drop',{json.dumps(root)})")
 check('taking the folder off clears the menu', until(lambda: F() == '[]', 20), str(F())); check('and keeps the files', 'NSP-HARBOR' in sh('cat "/sdcard/ROMs/switch/Harbor of Kites [0100ABCD00010000][v0].nsp"'))
 check('no access to all files was asked', 'MANAGE_EXTERNAL_STORAGE' not in sh(f'dumpsys package {PKG}'))
 bad = [l for l in sh('logcat -d -b events | grep -E "am_anr|am_crash"').splitlines() if PKG in l]
