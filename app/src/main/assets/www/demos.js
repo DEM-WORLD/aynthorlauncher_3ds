@@ -750,9 +750,9 @@ function open(w){if(edw)return edEnd(1);if(q>=0){const k=TOPROW()[q];if(k==='gea
 function leave(){if(edw)return edEnd(0);if(sheetOn())return shut();if(q>=0)return pick(at());if(dir){beep(520,440);dir=null;const o=scr($('grid'));build();for(const z of[L.x,L.x2,L.x3])z.v+=o}}
 function size(d){if(edw)edEnd(1);const r=cl(s.rows+d,1,6);if(r===s.rows)return;s.rows=r;beep(740);keep();build()}
 // the highlighted button. Kept by hand, because a window Android has not focused does not show its own
-let FO=null;const foc=e=>{if(FO)FO.classList.remove('fo');FO=e||null;if(e){e.classList.add('fo');try{e.focus({preventScroll:true})}catch(x){}if(set.tipFor)set.tipFor(e)}else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()};
+let FO=null;const foc=e=>{if(e&&sheetOn()&&!$('acts').contains(e))return; /* an open question keeps the buttons, whatever is redrawn behind it */if(FO)FO.classList.remove('fo');FO=e||null;if(e){e.classList.add('fo');try{e.focus({preventScroll:true})}catch(x){}if(set.tipFor)set.tipFor(e)}else if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur()};
 const sheetOn=()=>!$('sheet').hidden&&sheetS.t>0;let shutT,done_=null;
-function shut(){if(!sheetOn())return;sheetS.t=0;done_=null;$('sheet').classList.remove('on');clearTimeout(shutT);shutT=setTimeout(()=>{$('sheet').hidden=true;$('acts').className=''},200);if($('acts').contains(FO))foc(null);$('bot').classList.remove('sheeton');if(set.on)set.focus();wake()}
+function shut(){if(!sheetOn())return;sheetS.t=0;done_=null;$('sheet').classList.remove('on');clearTimeout(shutT);shutT=setTimeout(()=>{$('sheet').hidden=true;$('acts').className=''},200);if($('acts').contains(FO))foc(null);$('bot').classList.remove('sheeton');if(set.on)set.focus();if(AL.on)AL.focus();wake()}
 let sheetId=0;function sheet(a,name){const id=++sheetId;clearTimeout(shutT);$('acts').className='';$('acts').innerHTML=(name&&a.length<7?'<b class="nm"></b>':'')+'<button></button>'.repeat(a.length);if(name&&a.length<7)$('acts').firstChild.textContent=name;[...$('acts').querySelectorAll('button')].forEach((b,j)=>{b.textContent=a[j][0];b.onclick=()=>{if(!sheetOn()||sheetId!==id)return;shut();a[j][1]()}});up()}
 function up(){$('bot').classList.add('sheeton');$('sheet').hidden=false;R.sheet=inB($('acts'));sheetS.t=1;requestAnimationFrame(()=>$('sheet').classList.add('on'));foc($('acts').querySelector('button'));wake()}
 // D-pad: go to the closest button in that direction
@@ -1017,13 +1017,13 @@ self.demMsg=m=>{if(typeof m==='string')m=JSON.parse(m);
  if(m.k==='launch'){const t=m.i?find(m.i):null;launch=t?{t:0,it:t,w:m.w,at:now_()}:null;top_.classList.toggle('busy',!!t&&m.w==='go1');wake()}
  if(m.k==='toast')toast(m.m);if(m.k==='launch'&&!m.i)for(const e of[top_,bot])e.classList.remove('busy');if(m.k==='restart')restart('top',m.why)};
 // open a real app: the animation plays first, then Android puts the app over this screen
-function go_(t,w,by){send({k:'launch',i:t.i,w:w==='bot'?'go2':'go1'});setTimeout(()=>{if(!launch||launch.it!==t)return;if(N('launch',by?t.i+'|'+by:t.i,w)===false){if(t.g)return;launch=null;send({k:'launch'});for(const e of[top_,bot])e.classList.remove('busy');toast(`${t.n} would not open.`);log(`${t.n} would not open`,1);return wake()}setTimeout(()=>{opened();if(w==='top'&&s.own==='menu')setTimeout(()=>N('home','bot'),500)},260)},s.launch&&!calm()?640:60)}
+function go_(t,w,by){send({k:'launch',i:t.i,w:w==='bot'?'go2':'go1'});setTimeout(()=>{if(!launch||launch.it!==t)return;launch.sent=1;if(N('launch',by?t.i+'|'+by:t.i,w)===false){if(t.g)return;launch=null;send({k:'launch'});for(const e of[top_,bot])e.classList.remove('busy');toast(`${t.n} would not open.`);log(`${t.n} would not open`,1);return wake()}setTimeout(()=>{opened();if(w==='top'&&s.own==='menu')setTimeout(()=>N('home','bot'),500)},260)},s.launch&&!calm()?640:60)}
 // ---------- what Android tells us. Both windows hear everything
 let slept=0;self.demNative=m=>{if(typeof m==='string')m=JSON.parse(m);const w=m.w;if(!/^(sys|media|net|tilt|status)$/.test(m.e))lastTouch=now_();
  if(m.e==='key')return press_(m.p);
  if(m.e==='shown'){lookSoon();if(launch&&launch.w===(w==='bot'?'go2':'go1')&&now_()-launch.at<1500)return;if(run_[w])close_(w);launch=null;for(const e of[top_,bot])e.classList.remove('busy');measure();aim(true);ready();return wake()}
  if(m.e==='covered'){if(CK.on&&CK.key&&!TOPW){if(w==='top'&&CK.want==='late')setTimeout(()=>N('home','top'),300);else if(CK.want!==w)CK.key('b')}if(TOPW&&launch&&launch.w===(w==='bot'?'go2':'go1'))return opened();if(!run_[w]&&!launch){run_[w]={n:'Another app'};if(w==='top'&&A&&s.free)A.free();restSoon()}return}
- if(m.e==='homekey'){if(TOPW)return;const o=w==='bot'?'top':'bot';
+ if(m.e==='homekey'){if(TOPW)return;if(launch&&!launch.sent){launch=null;send({k:'launch'});for(const e of[top_,bot])e.classList.remove('busy')} /* Home came before the app did */const o=w==='bot'?'top':'bot';
   // Android knows which of our windows is showing. Its word counts, not what the menu remembers
   if(m.top!==undefined)for(const k of BOTW?['top','bot']:['top']){if(!m[k]&&!run_[k]&&k!==w)run_[k]={n:'Another app'};if(m[k]&&run_[k]&&!launch)close_(k)}
   if(m.was){if(s.homeAll&&run_[o])N('home',o);if(AL.on)AL.close();if(set.on)set.close()}else home();
@@ -1089,7 +1089,7 @@ Object.assign(AL,(()=>{const E=$('all'),G_=$('alg'),K=$('alk'),H='<svg viewBox="
  G_.addEventListener('pointerdown',e=>{const b=e.target.closest('.al');held_=false;if(!b||e.button)return;p0=[e.clientX,e.clientY];clearTimeout(down);down=setTimeout(()=>{if(!p0||!AL.on)return;held_=true;p0=null;on_(+b.dataset.n);more(l[i])},420)});
  G_.addEventListener('pointermove',e=>{if(p0&&Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>9){p0=null;clearTimeout(down)}});for(const n of['pointerup','pointercancel','pointerleave'])G_.addEventListener(n,()=>{p0=null;clearTimeout(down)});
  G_.addEventListener('click',e=>{const b=e.target.closest('.al');if(!b)return;if(held_){held_=false;return}on_(+b.dataset.n);go(l[i])});
- return{open:open_,close,draw,press,type,st:()=>({n:l.length,i,v,pick:pickM})}})());
+ return{open:open_,close,draw,press,type,focus:()=>{if(!K.contains(FO))on_(i,1)},st:()=>({n:l.length,i,v,pick:pickM})}})());
 $('noneA').onclick=()=>AL.open(0);$('noneB').onclick=()=>allHome();
 
 
