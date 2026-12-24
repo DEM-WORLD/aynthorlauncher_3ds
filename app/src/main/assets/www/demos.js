@@ -709,7 +709,7 @@ function sleep(on){if(on===asleep)return;asleep=on;dev.classList.toggle('lidded'
 function faces(){const t=cur();if(t&&!t.s&&!t.w)face[turns&1]=t.f?tex(t):keyOf(t)}
 let shown='';
 function show(d=1){const S=$('label'),t=cur();if(!t){S.innerHTML='';shown='';dirtyT=true;return wake()}S.innerHTML='<b></b><span></span>';S.firstChild.textContent=t.w?wName(t):t.n||t.s+' sticker';S.lastChild.textContent=t.w?wDesc(t):t.f?howMany(t):t.d||'Decorates an empty slot';const u=top_.clientWidth/400;plateW.t=Math.min(150,Math.max(66,Math.max(S.firstChild.offsetWidth,S.lastChild.offsetWidth)/(u||1)/2+18));
- const k=t.f?tex(t):keyOf(t);if(t.w){if(k!==shown){shown=k;burst.set(.15);burst.t=1;wipe.set(0);wipe.t=1;plateW.set(plateW.t);if(s.st==='ink'){S.classList.remove('in');void S.offsetWidth;S.classList.add('in');slosh.d+=d*1.6}}}else if(k!==shown){shown=k;if(s.st==='ink'){burst.set(.15);burst.t=1;wipe.set(0);wipe.t=1;plateW.set(plateW.t);S.classList.remove('in');void S.offsetWidth;S.classList.add('in');drip.set(0);drip.t=1;slosh.d+=d*1.6}if(!t.s&&face[turns&1]!==k){turns+=d;face[turns&1]=k;yaw.t=turns*Math.PI}}else if(!t.s)face[turns&1]=k;
+ const k=t.f?tex(t):keyOf(t);if(t.w){if(k!==shown){shown=k;burst.set(.15);burst.t=1;wipe.set(0);wipe.t=1;plateW.set(plateW.t);if(s.st==='ink'){S.classList.remove('in');void S.offsetWidth;S.classList.add('in');slosh.d+=d*1.6}}}else if(k!==shown){shown=k;if(s.st==='ink'){burst.set(.15);burst.t=1;wipe.set(0);wipe.t=1;plateW.set(plateW.t);S.classList.remove('in');void S.offsetWidth;S.classList.add('in');drip.set(0);drip.t=1;slosh.d+=d*1.6}if(!t.s&&face[turns&1]!==k){if(!face[turns&1])face[turns&1]=k;turns+=d;face[turns&1]=k;yaw.t=turns*Math.PI}}else if(!t.s)face[turns&1]=k;
  slideS.t=Math.min(10,at()/2);wake()}
 const goes=()=>{const t=cur();return t&&t.on||s.defOn};
 function where(){const t=cur(),app=t&&!t.f&&!t.s&&!t.v&&!t.w,on=goes();$('wh').textContent=app?`Opens on ${on==='bot'?'bottom':'top'}`:'Pick a screen';$('duo').className='duo '+(app?on:'none');$('y').classList.toggle('off',!app)}
@@ -795,7 +795,7 @@ $('small').innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y
 $('next').innerHTML=G('<path d="M4 12h14M12 5l7 7-7 7"/>','0 0 24 24',3.4);$('prev').innerHTML=G('<path d="M20 12H6M12 5l-7 7 7 7"/>','0 0 24 24',3.4);
 
 $('quick').innerHTML=QUICK.map(a=>`<button aria-label="${a[0]}">${G(a[3],'0 0 24 24',2.4)}</button>`).join('');
-$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=TOPROW().indexOf([...$('quick').children].indexOf(b));q===i?open():pickRow(i)};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=TOPROW().indexOf([...$('quick').children].indexOf(b));pickRow(i,1);open()};
 $('open').onclick=()=>open();$('opt').onclick=options;$('back').onclick=$('out').onclick=()=>{q=-1;leave()};$('sheet').onclick=e=>{if(e.target===$('sheet'))shut()};$('gear').onclick=()=>set.open();$('big').onclick=()=>size(-1);$('small').onclick=()=>size(1);$('y').onclick=()=>press_(s.swap?'x':'y');
 [['opt',0],['open',1]].forEach(([i,n])=>$(i).addEventListener('pointerdown',()=>{footP[n].t=1;wake()}));
 const page=d=>{const g=view(),r=s.rows,a=dir?fcellsAt:cellsAt,c=a[at()];if(!c)return;const per=Math.max(1,Math.floor(300/(a[r]?a[r][0]-a[0][0]:300)));q=-1;move(cl(at()+d*per*r,at()%r,list().length-r+at()%r),d)};
