@@ -224,6 +224,16 @@ final class Bridge {
     }
 
     @JavascriptInterface
+    public void keepLive(String slot, String url) {
+        Files_.keepLive(slot, url);
+    }
+
+    @JavascriptInterface
+    public void pruneLive(String keep) {
+        Files_.pruneLive(keep);
+    }
+
+    @JavascriptInterface
     public boolean link(String url) {
         return url.startsWith("https://") && onUi(() -> go(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)), false);
     }
@@ -278,7 +288,10 @@ final class Bridge {
     public void pick(String who, String type) {
         Hub.ui.post(() -> {
             try {
-                a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type), 7);
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
+                if ("live".equals(type)) i.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"video/*", "image/gif", "image/webp"});
+                else i.setType(type);
+                a.startActivityForResult(i, 7);
             } catch (Exception e) {
                 Hub.trouble("There is no file picker to open");
             }

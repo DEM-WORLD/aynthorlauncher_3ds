@@ -57,6 +57,11 @@ final class Files_ {
                 byte[] b = java.nio.file.Files.readAllBytes(f.toPath());
                 return bytes(b.length > 12 && b[0] == 'R' && b[8] == 'W' ? "image/webp" : b.length > 3 && b[1] == 'P' ? "image/png" : "image/jpeg", b);
             }
+            if (p.startsWith("/live/")) {
+                java.io.File f = live(p.substring(6));
+                String x = f.getName().substring(f.getName().indexOf('.') + 1);
+                return new WebResourceResponse(x.equals("gif") || x.equals("webp") ? "image/" + x : x.equals("webm") ? "video/webm" : "video/mp4", null, new java.io.FileInputStream(f));
+            }
             if (p.startsWith("/art/") && Media.art != null) return bytes("image/jpeg", Media.art);
             if (p.startsWith("/icon/game:")) { byte[] b = Games.picture(p.substring(6)); return b == null ? none() : bytes("image/webp", b); }
             if (p.startsWith("/icon/")) return bytes("image/png", icon(c, p.substring(6)));
@@ -100,6 +105,55 @@ final class Files_ {
         java.io.File[] l = new java.io.File(Hub.app.getFilesDir(), "pic").listFiles();
         List<String> k = java.util.Arrays.asList(keep.split(","));
         if (l != null) for (java.io.File f : l) if (!k.contains(f.getName()) && System.currentTimeMillis() - f.lastModified() > 7L * 86_400_000) f.delete();
+    }
+
+    // ---- live wallpapers: a copy of the video or GIF you picked, so it keeps working when the original moves
+    private static final long LIVE_MAX = 150L << 20;
+
+    private static java.io.File live(String id) {
+        if (!id.matches("[a-z0-9]{2,12}\\.(mp4|webm|gif|webp|mkv|mov)")) throw new IllegalArgumentException("name");
+        return new java.io.File(new java.io.File(Hub.app.getFilesDir(), "live"), id);
+    }
+
+    static void keepLive(String slot, String url) {
+        new Thread(() -> {
+            JSONObject o = Hub.msg("live", null);
+            java.io.File t = null;
+            try {
+                o.put("slot", slot);
+                Uri u;
+                synchronized (Files_.class) { u = picks.get(Integer.parseInt(url.substring(url.lastIndexOf('/') + 1))); }
+                String m = String.valueOf(Hub.app.getContentResolver().getType(u)), n = nameOf(Hub.app, u).toLowerCase(java.util.Locale.ROOT);
+                String x = m.contains("gif") ? "gif" : m.contains("webp") ? "webp" : m.contains("webm") ? "webm" : m.contains("matroska") || n.endsWith(".mkv") ? "mkv" : m.contains("quicktime") ? "mov" : m.startsWith("video/") || n.endsWith(".mp4") ? "mp4" : null;
+                if (x == null) { o.put("m", "Pick a video, a GIF or an animated WebP."); return; }
+                java.io.File f = live(Long.toString(System.currentTimeMillis(), 36) + "." + x);
+                f.getParentFile().mkdirs();
+                t = new java.io.File(f.getPath() + ".part");
+                long all = 0, room = f.getParentFile().getUsableSpace() - (300L << 20);
+                try (InputStream in = Hub.app.getContentResolver().openInputStream(u); java.io.OutputStream out = new java.io.FileOutputStream(t)) {
+                    byte[] b = new byte[1 << 16];
+                    for (int r; (r = in.read(b)) > 0; out.write(b, 0, r)) {
+                        all += r;
+                        if (all > LIVE_MAX) { o.put("m", "That file is over 150 MB. A shorter clip works better as a wallpaper."); return; }
+                        if (all > room) { o.put("m", "There is not enough room on the device for a copy."); return; }
+                    }
+                }
+                if (all > 0 && t.renameTo(f)) o.put("id", f.getName()); else o.put("m", "That file is empty.");
+            } catch (Exception e) {
+                Hub.log("live", String.valueOf(e));
+                try { o.put("m", "That file could not be read."); } catch (Exception ignored) { }
+            } finally {
+                if (t != null) t.delete();
+                Hub.ui.post(() -> { ScreenActivity a = Hub.main(); if (a != null) a.tell(o); });
+            }
+        }, "live").start();
+    }
+
+    /** Clears out copies that no style uses any more. A new one gets a day first. Your own originals are never touched. */
+    static void pruneLive(String keep) {
+        java.io.File[] l = new java.io.File(Hub.app.getFilesDir(), "live").listFiles();
+        List<String> k = java.util.Arrays.asList(keep.split(","));
+        if (l != null) for (java.io.File f : l) if (!k.contains(f.getName()) && System.currentTimeMillis() - f.lastModified() > 86_400_000L) f.delete();
     }
 
     private static WebResourceResponse bytes(String t, byte[] b) {

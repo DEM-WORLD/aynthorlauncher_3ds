@@ -17,6 +17,13 @@ missing game covers when you press the button for them. Nothing else leaves the 
   (Mix, Flat, Glass, Ink), four main colors, your own wallpapers and fonts.
 - **A clean start**: the white style, and an empty home. **All apps** (the magnifier) has everything. Hold an app there, or press
   **X**, to put it on your home, open it on either screen, see its info or uninstall it.
+- **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
+  their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
+- **Live wallpapers**: Settings, Wallpaper. Eight that run on across both screens in your colors, your own video, GIF or animated
+  WebP (up to 150 MB, a different one per screen if you like), and one that takes on the colors of the app you are on. They
+  hold still while you play, after two minutes without a touch, and when the battery is low.
+- **Your apps on the top screen** while an app is open on the bottom. Touch one, or use the buttons; Start shows all apps.
+  Settings, Screens has the switch.
 - **Bars your way**: Settings, Bars has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
   name and every button. With the bars off, the time stays and your icons get the room.
 - **18 widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note, ink tank, calendar,

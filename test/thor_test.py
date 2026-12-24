@@ -248,6 +248,77 @@ shot('07-home')
 whole('07-home')
 check('menu knows both apps are closed', until(lambda: not any((state().get('run') or {'x': 1}).values()) or (key(LEFT, second) or False), 12), str(state().get('run')))
 
+# an app below, and the apps to pick from on top
+def top_grid():
+    return ev("document.getElementById('top').classList.contains('tg')", 'top') is True
+
+
+ev("(()=>{const i=dem.slots.findIndex(t=>t&&t.i);document.querySelectorAll('#cells .cell')[i].click();dem.slots[i].on='bot'})()"); time.sleep(1)
+key(A, second)
+r = until(lambda: PKG not in resumed().get(second, PKG), 25)
+check('an app on the bottom puts the apps on the top screen', r and until(top_grid, 20), str(resumed()))
+time.sleep(3); shot('26-apps-on-top'); whole('26-apps-on-top')
+s0 = state().get('sel'); t0 = time.time()
+key(RIGHT, 0, 0)
+check('the buttons pick on the top one', until(lambda: state().get('sel') != s0, 10), f"{s0} -> {state().get('sel')}")
+ms = ev("(()=>{self.tN=0;const l=document.querySelector('#label b'),o=new MutationObserver(()=>{if(!self.tN)self.tN=performance.now()-self.t0});o.observe(l,{childList:true,characterData:true,subtree:true});self.t0=performance.now();ThorN.post('top',JSON.stringify({k:'press',p:'down'}));return 1})()", 'top')
+until(lambda: (ev('self.tN', 'top') or 0) > 0, 8)
+ms = ev('Math.round(self.tN)', 'top')
+check('and it answers fast although its own window is covered', isinstance(ms, (int, float)) and 0 < ms < 700, f'{ms} ms')
+key(START, 0); check('Start shows all apps there', until(lambda: 'Home' in str(ev("document.getElementById('tgh').textContent", 'top')), 10)); time.sleep(2); shot('27-all-on-top'); key(B, 0); time.sleep(1)
+xy = ev("(()=>{const l=demT.TG.c,s=JSON.parse(demT.why),k=innerWidth/400;const i=document.querySelectorAll('#cells .cell').length;return JSON.stringify([l[1][0]*k*devicePixelRatio,l[1][1]*k*devicePixelRatio])})()", 'top')
+try:
+    x, y = json.loads(xy); sh(f'input -d 0 tap {int(x)} {int(y)}')
+except Exception:
+    print('   no place to touch', xy)
+r = until(lambda: PKG not in resumed().get(0, PKG), 25)
+check('a touch on the top screen opens an app there', r, str(resumed()) + ' ' + str(xy)); time.sleep(2); shot('28-both')
+key(HOME); key(HOME, second)
+r = until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 25)
+check('Home gives both screens back', r and until(lambda: not top_grid(), 15), str(resumed())); time.sleep(2)
+
+# the sleek look, and live wallpapers
+ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=Sleek]').click()"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(3)
+shot('29-sleek'); whole('29-sleek')
+a, b = ev('demT.n', 'top'), ev('dem.LV.n'); time.sleep(4); a, b = (ev('demT.n', 'top') or 0) - (a or 0), (ev('dem.LV.n') or 0) - (b or 0)
+check('Sleek: the wallpaper moves on both screens', a > 6 and b > 6, f'{a} and {b} pictures in 4 s')
+check('and the two stay together', abs((ev('demT.v', 'top') or 0) - (ev('dem.LV.v') or 9)) < 2)
+for m in ('aurora', 'grid', 'sea', 'ink'):
+    ev(f"dem.put('lv','{m}'),1"); time.sleep(2.5); shot('30-' + m)
+adb('push', 'test/clip.mp4', '/sdcard/Movies/clip.mp4'); adb('push', 'test/clip.gif', '/sdcard/Movies/clip.gif')
+sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/clip.mp4')
+sh('content call --uri content://media --method scan_volume --arg external_primary')
+
+
+def choose(row, name):
+    """Picks a file the way you would: the row in Settings, then the file in Android's own picker."""
+    ev("dem.set.open('wall'),1"); time.sleep(1.5)
+    ev("Thor.pick=()=>{},1"); ev("[...document.querySelectorAll('#set button')].find(b=>b.textContent.includes('%s')).click()" % row); time.sleep(.5)
+    ev("ThorN.pick('top','live')", 'top'); time.sleep(5)
+    for q in range(6):
+        sh('uiautomator dump /sdcard/u.xml'); x = sh('cat /sdcard/u.xml')
+        m = re.search(r'text="%s"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"' % re.escape(name), x)
+        if m:
+            v = [int(i) for i in m.groups()]; sh(f'input -d 0 tap {(v[0] + v[2]) // 2} {(v[1] + v[3]) // 2 - 40}'); time.sleep(4); break
+        m = re.search(r'content-desc="Show roots"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
+        d = re.search(r'text="(?:Videos|Movies|Images)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x) if q % 2 else None
+        m = d or m
+        if m:
+            v = [int(i) for i in m.groups()]; sh(f'input -d 0 tap {(v[0] + v[2]) // 2} {(v[1] + v[3]) // 2}')
+        time.sleep(2)
+    else:
+        print('   the picker shows', re.findall(r'text="([^"]+)"', x)[:40]); shot('picker')
+
+
+choose('Your own video', 'clip.mp4')
+check('your own video is copied in', until(lambda: str(ev('dem.s.v1')).endswith('.mp4'), 15), str(ev('dem.s.v1')) + ' ' + str(ev("document.getElementById('toast')&&document.getElementById('toast').textContent")))
+check('and plays on both screens', until(lambda: ev('!!(dem.LV.VD.w2&&dem.LV.VD.w2.ok)') is True and ev('!!(demT.VD.w1&&demT.VD.w1.ok)', 'top') is True, 20), str(ev('JSON.stringify([demT.VD.w1&&demT.VD.w1.ok,demT.VD.w1&&demT.VD.w1.bad])', 'top')))
+ev("dem.set.close(),1"); key(HOME); time.sleep(3); shot('31-video')
+t0 = ev('demT.VD.w1.el.currentTime', 'top'); time.sleep(1); check('it is running', ev('demT.VD.w1.el.currentTime', 'top') != t0)
+ev("dem.s.v1=dem.s.v2=null;dem.put('lv',''),1"); ev("dem.put('wf',true),1"); time.sleep(3); shot('32-follow'); ev("dem.put('wf',false),1")
+ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=White]').click()"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(2)
+check('back to White, with its own bars', ev("dem.s.t+dem.s.lv+dem.s.tbg+dem.s.big") == 'Whitetruetrue', str(ev("dem.s.t+dem.s.lv+dem.s.tbg+dem.s.big"))); shot('33-white-again'); whole('33-white-again')
+
 # opening apps on both screens and going home, over and over
 stuck = 0
 for i in range(8):
