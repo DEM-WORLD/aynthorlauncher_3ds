@@ -261,12 +261,12 @@ time.sleep(3); shot('26-apps-on-top'); whole('26-apps-on-top')
 s0 = state().get('sel'); t0 = time.time()
 key(RIGHT, 0, 0)
 check('the buttons pick on the top one', until(lambda: state().get('sel') != s0, 10), f"{s0} -> {state().get('sel')}")
-ms = ev("(()=>{self.tN=0;const l=document.querySelector('#label b'),o=new MutationObserver(()=>{if(!self.tN)self.tN=performance.now()-self.t0});o.observe(l,{childList:true,characterData:true,subtree:true});self.t0=performance.now();ThorN.post('top',JSON.stringify({k:'press',p:'down'}));return 1})()", 'top')
+ev("(()=>{self.tN=0;const o=new MutationObserver(()=>{if(!self.tN)self.tN=performance.now()-self.t0});o.observe(document.getElementById('label'),{childList:true,characterData:true,subtree:true});self.t0=performance.now();ThorN.post('top',JSON.stringify({k:'press',p:'right'}));return 1})()", 'top')
 until(lambda: (ev('self.tN', 'top') or 0) > 0, 8)
 ms = ev('Math.round(self.tN)', 'top')
 check('and it answers fast although its own window is covered', isinstance(ms, (int, float)) and 0 < ms < 700, f'{ms} ms')
 key(START, 0); check('Start shows all apps there', until(lambda: 'Home' in str(ev("document.getElementById('tgh').textContent", 'top')), 10)); time.sleep(2); shot('27-all-on-top'); key(B, 0); time.sleep(1)
-xy = ev("(()=>{const l=demT.TG.c,s=JSON.parse(demT.why),k=innerWidth/400;const i=document.querySelectorAll('#cells .cell').length;return JSON.stringify([l[1][0]*k*devicePixelRatio,l[1][1]*k*devicePixelRatio])})()", 'top')
+xy = ev("(()=>{const l=demT.TG.c,k=innerWidth/400*devicePixelRatio,c=l[13];return JSON.stringify([c[0]*k,c[1]*k])})()", 'top')      # clear of the corner where the emulator shows the other screen
 try:
     x, y = json.loads(xy); sh(f'input -d 0 tap {int(x)} {int(y)}')
 except Exception:
@@ -276,6 +276,22 @@ check('a touch on the top screen opens an app there', r, str(resumed()) + ' ' + 
 key(HOME); key(HOME, second)
 r = until(lambda: 'TopActivity' in resumed().get(0, '') and 'BottomActivity' in resumed().get(second, ''), 25)
 check('Home gives both screens back', r and until(lambda: not top_grid(), 15), str(resumed())); time.sleep(2)
+
+# every settings page, and picking several at once
+odd = []
+for k in ('home', 'look', 'color', 'every', 'wall', 'move', 'bars', 'icons', 'widgets', 'games', 'text', 'screens', 'fix', 'save', 'about', 'guide'):
+    ev(f"dem.set.open('{k}'),1"); time.sleep(.6)
+    x = str(ev("document.getElementById('set').innerText")) + str(ev("document.getElementById('tipn').textContent+document.getElementById('tiph').textContent", 'top'))
+    odd += [k + ': ' + w for w in ('undefined', 'NaN', '[object', 'ERR') if w in x]
+    if k in ('home', 'bars'):
+        shot('34-' + k)
+check('no settings page shows a broken word', not odd, odd)
+ev("dem.set.close(),1"); time.sleep(1)
+n = ev('dem.slots.filter(Boolean).length'); ev("dem.MS.start(),1"); time.sleep(1.5)
+ev("[0,1,2].forEach(i=>document.querySelectorAll('#cells .cell')[dem.slots.map((t,j)=>t?j:-1).filter(j=>j>=0)[i]].click())"); time.sleep(1); shot('35-several')
+ev("document.querySelector('#msb [data-k=off]').click()"); time.sleep(1.5)
+check('three picked together leave home together', ev('dem.slots.filter(Boolean).length') == n - 3, f"{n} -> {ev('dem.slots.filter(Boolean).length')}")
+ev("dem.set.undo(),1"); time.sleep(1); check('and undo brings them back', ev('dem.slots.filter(Boolean).length') == n)
 
 # the sleek look, and live wallpapers
 ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=Sleek]').click()"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(3)
@@ -314,7 +330,10 @@ choose('Your own video', 'clip.mp4')
 check('your own video is copied in', until(lambda: str(ev('dem.s.v1')).endswith('.mp4'), 15), str(ev('dem.s.v1')) + ' ' + str(ev("document.getElementById('toast')&&document.getElementById('toast').textContent")))
 check('and plays on both screens', until(lambda: ev('!!(dem.LV.VD.w2&&dem.LV.VD.w2.ok)') is True and ev('!!(demT.VD.w1&&demT.VD.w1.ok)', 'top') is True, 20), str(ev('JSON.stringify([demT.VD.w1&&demT.VD.w1.ok,demT.VD.w1&&demT.VD.w1.bad])', 'top')))
 ev("dem.set.close(),1"); key(HOME); time.sleep(3); shot('31-video')
-t0 = ev('demT.VD.w1.el.currentTime', 'top'); time.sleep(1); check('it is running', ev('demT.VD.w1.el.currentTime', 'top') != t0)
+seen = []
+for _ in range(6):
+    seen.append(ev('demT.vid', 'top')); time.sleep(.8)
+check('it is running', len({str(v).split(',')[0] for v in seen}) > 2, seen)
 ev("dem.s.v1=dem.s.v2=null;dem.put('lv',''),1"); ev("dem.put('wf',true),1"); time.sleep(3); shot('32-follow'); ev("dem.put('wf',false),1")
 ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=White]').click()"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(2)
 check('back to White, with its own bars', ev("dem.s.t+dem.s.lv+dem.s.tbg+dem.s.big") == 'Whitetruetrue', str(ev("dem.s.t+dem.s.lv+dem.s.tbg+dem.s.big"))); shot('33-white-again'); whole('33-white-again')

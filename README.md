@@ -15,13 +15,14 @@ missing game covers when you press the button for them. Nothing else leaves the 
 
 - **Five DEM styles** (Dem//Origin, Canvas, Amethyst, Mono, Lucent) and more, four ways to draw them
   (Mix, Flat, Glass, Ink), four main colors, your own wallpapers and fonts.
-- **A clean start**: the white style, and an empty home. **All apps** (the magnifier) has everything. Hold an app there, or press
+- **A clean start**: the white style, and an empty home. After an update it asks once if you want to start empty. **All apps** (the magnifier) has everything. Hold an app there, or press
   **X**, to put it on your home, open it on either screen, see its info or uninstall it.
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
 - **Live wallpapers**: Settings, Wallpaper. Eight that run on across both screens in your colors, your own video, GIF or animated
   WebP (up to 150 MB, a different one per screen if you like), and one that takes on the colors of the app you are on. They
   hold still while you play, after two minutes without a touch, and when the battery is low.
+- **Select several**: hold an app, or Settings, Icons. Pick as many as you like, then take them off home or put them in one folder.
 - **Your apps on the top screen** while an app is open on the bottom. Touch one, or use the buttons; Start shows all apps.
   Settings, Screens has the switch.
 - **Bars your way**: Settings, Bars has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
