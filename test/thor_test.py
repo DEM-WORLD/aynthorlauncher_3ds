@@ -149,6 +149,63 @@ for _ in range(12):                         # the first start after installing: 
 time.sleep(8)
 shot('01-start')
 whole('01-start')
+
+# ---- a first start: the white style, an empty home, and everything in All apps
+import urllib.request
+import websocket
+
+
+def page(which='bot'):
+    pid = sh('pidof ' + PKG).strip().split()[0]
+    adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
+    for q in json.loads(urllib.request.urlopen('http://localhost:9222/json', timeout=20).read()):
+        if 'screen=' + which in q['url']:
+            return websocket.create_connection(q['webSocketDebuggerUrl'], suppress_origin=True, timeout=40)
+
+
+def ev(js, which='bot'):
+    try:
+        w = page(which)
+        w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': js, 'returnByValue': True}}))
+        while True:
+            r = json.loads(w.recv())
+            if r.get('id') == 1:
+                w.close()
+                r = r['result']
+                return 'ERR ' + str(r['exceptionDetails'].get('exception', {}).get('description')) if 'exceptionDetails' in r else r['result'].get('value')
+    except Exception as e:
+        return 'ERR ' + repr(e)
+
+
+
+check('first start: white style, empty home', ev("dem.s.t+' '+dem.s.st+' '+dem.slots.filter(Boolean).length") == 'White flat 0', str(ev("dem.s.t+' '+dem.s.st+' '+dem.slots.filter(Boolean).length")))
+n = ev('dem.off.length')
+check('every app is in All apps', isinstance(n, int) and n > 5, str(n))
+ev("dem.AL.open(),1"); time.sleep(3); shot('20-all-apps')
+ev("""(()=>{const b=[...document.querySelectorAll('.al')].find(b=>b.textContent==='Settings')||document.querySelectorAll('.al')[1],r=b.getBoundingClientRect(),o={bubbles:true,clientX:r.left+20,clientY:r.top+20,pointerId:1};b.dispatchEvent(new PointerEvent('pointerdown',o));setTimeout(()=>b.dispatchEvent(new PointerEvent('pointerup',o)),700)})()"""); time.sleep(2.5); shot('21-hold')
+check('holding an app asks what to do', 'Put on home' in str(ev("document.getElementById('acts').innerText")), str(ev("document.getElementById('acts').innerText")).replace('\n', ', '))
+ev("[...document.querySelectorAll('#acts button')].find(b=>b.textContent==='Put on home').click(),1"); time.sleep(1)
+check('and puts it on home', ev('dem.slots.filter(Boolean).length') == 1, str(ev('dem.slots.filter(Boolean).map(t=>t.n).join()')))
+key(B, second)
+# a new app, and taking it off the Thor again
+import glob
+apk = sorted(glob.glob('test/standin/build/outputs/apk/*/debug/*.apk'))
+if apk:
+    was = set(sh('pm list packages').split())
+    print(adb('install', '-r', '-g', apk[0], t=180).strip())
+    new = [x.split(':')[1] for x in set(sh('pm list packages').split()) - was]
+    app = "dem.off.find(t=>t.i&&t.i.startsWith('%s/'))" % (new or ['?'])[0]
+    check('a new app goes to All apps, not on home', until(lambda: ev(f'!!({app})') is True, 20) and ev('dem.slots.filter(Boolean).length') == 1, str(new))
+    ev(f"ThorN.uninstall({app}.i)")
+    r = until(lambda: 'Uninstall' in sh('dumpsys activity activities | grep -E "ResumedActivity"'), 15)
+    check('Uninstall brings up the question of Android itself', r, sh('dumpsys activity activities | grep -E "ResumedActivity"').strip()[:300])
+    time.sleep(2); shot('22-uninstall')
+    key(B, second); key(4); time.sleep(1)
+    adb('uninstall', (new or ['?'])[0])
+    check('and an app that is gone leaves All apps', until(lambda: ev(f'!!({app})') is False, 20))
+check('storage is read', '"Thor"' in str(ev('ThorN.disk()')), str(ev('ThorN.disk()')))
+ev("dem.allHome();dem.press('home');1"); time.sleep(4); shot('23-all-on-home'); whole('23-all-on-home')
+key(HOME); time.sleep(2)
 key(RIGHT); key(DOWN)
 check('buttons on the top screen move the menu', until(lambda: state().get('sel', 0) > 0), str(state().get('sel')))
 s0 = state().get('sel')
@@ -271,32 +328,6 @@ anr = sh('ls /data/anr 2>/dev/null')
 check('never stopped responding', PKG not in sh('dumpsys activity lastanr') , anr.strip()[:200])
 
 # ---- widgets, links and the check-up, driven through the page itself
-import urllib.request
-import websocket
-
-
-def page(which='bot'):
-    pid = sh('pidof ' + PKG).strip().split()[0]
-    adb('forward', 'tcp:9222', f'localabstract:webview_devtools_remote_{pid}')
-    for q in json.loads(urllib.request.urlopen('http://localhost:9222/json', timeout=20).read()):
-        if 'screen=' + which in q['url']:
-            return websocket.create_connection(q['webSocketDebuggerUrl'], suppress_origin=True, timeout=40)
-
-
-def ev(js, which='bot'):
-    try:
-        w = page(which)
-        w.send(json.dumps({'id': 1, 'method': 'Runtime.evaluate', 'params': {'expression': js, 'returnByValue': True}}))
-        while True:
-            r = json.loads(w.recv())
-            if r.get('id') == 1:
-                w.close()
-                r = r['result']
-                return 'ERR ' + str(r['exceptionDetails'].get('exception', {}).get('description')) if 'exceptionDetails' in r else r['result'].get('value')
-    except Exception as e:
-        return 'ERR ' + repr(e)
-
-
 sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME)
 until(lambda: log().rstrip().rfind('bot: ready') > 0, 60); time.sleep(8)
 ev("dem.theme('Dem//Origin');dem.press('home');dem.press('home')")
@@ -320,6 +351,12 @@ key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
 check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
+# the new widgets, and the bars switched off
+ev("['cal','count','timer','todo','world','most','dice','blot','disk','word'].forEach(k=>dem.addW(k)),1"); time.sleep(4); shot('24-new-widgets'); whole('24-new-widgets')
+ev("['cal','count','timer','todo','world','most','dice','blot','disk','word'].forEach(k=>{const i=dem.slots.findIndex(t=>t&&t.w===k);dem.slots[i]=null});dem.reb();1")
+ev("for(const k of ['tbg','bb','fb','rb','gr','sz','qk','hi'])dem.s[k]=false;dem.put('bt',true)"); time.sleep(3); shot('25-bars-off'); whole('25-bars-off')
+check('the time stays on both screens without the bars', ev("getComputedStyle(document.getElementById('clock')).display!='none'&&document.getElementById('clock').textContent.length>3", 'top') is True and ev("document.getElementById('tmc').offsetWidth>0") is True)
+ev("for(const k of ['tbg','bb','fb','rb','gr','sz','qk','hi'])dem.s[k]=true;dem.put('bt',false)"); time.sleep(2)
 # every style, one after the other, with a picture of one's own as the background
 ev("(()=>{const c=document.createElement('canvas');c.width=1920;c.height=1080;const x=c.getContext('2d');for(let i=0;i<40;i++){x.fillStyle=`hsl(${i*9},90%,55%)`;x.fillRect(i*48,0,48,1080)}dem.s.p1=c.toDataURL('image/jpeg',.85);dem.put('pat',dem.s.pat)})(),1")
 time.sleep(3); n = log().count(': ready'); r0 = log().count('Restarted the')

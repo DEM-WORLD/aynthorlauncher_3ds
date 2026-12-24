@@ -139,6 +139,30 @@ final class Bridge {
         Hub.ui.post(() -> Media.control(k));
     }
 
+    // ---- All apps: what Android itself can do with an app
+    @JavascriptInterface
+    public boolean appinfo(String id) {
+        return onUi(() -> go(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", id.split("/")[0], null))), false);
+    }
+
+    /** Android shows its own question first. It comes up on the screen that was touched. */
+    @JavascriptInterface
+    public boolean uninstall(String id) {
+        return onUi(() -> {
+            try {
+                a.startActivity(new Intent(Intent.ACTION_DELETE, Uri.fromParts("package", id.split("/")[0], null)));
+                return true;
+            } catch (Exception e) {
+                Hub.log("uninstall", String.valueOf(e));
+                return false;
+            }
+        }, false);
+    }
+
+    /** Room left: [["Thor", free, all], ["SD card", free, all]] in GB. */
+    @JavascriptInterface
+    public String disk() { return Files_.disk(); }
+
     // ---- Optimization
     @JavascriptInterface
     public void lean(boolean v) { Hub.lean(v); }
@@ -266,6 +290,7 @@ final class Bridge {
         Hub.ui.post(() -> {
             switch (what) {
                 case "settings": go(new Intent(Settings.ACTION_SETTINGS)); break;
+                case "storage": go(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS)); break;
                 case "saver": go(new Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)); break;
                 case "home": go(new Intent(Settings.ACTION_HOME_SETTINGS)); break;
                 case "role": if (Hub.isHome()) go(new Intent(Settings.ACTION_HOME_SETTINGS)); else Hub.role(a); break;

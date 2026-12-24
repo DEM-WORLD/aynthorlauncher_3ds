@@ -152,9 +152,39 @@ final class Files_ {
             ApplicationInfo i = r.activityInfo.applicationInfo;
             CharSequence k = ApplicationInfo.getCategoryTitle(c, i.category);
             boolean game = i.category == ApplicationInfo.CATEGORY_GAME;
-            a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App").put("gm", game || Games.plays(i.packageName)));
+            a.put(new JSONObject().put("i", id).put("n", String.valueOf(r.loadLabel(pm)).trim()).put("d", game ? "Game" : k != null ? k.toString() : "App").put("gm", game || Games.plays(i.packageName))
+                    .put("sy", (i.flags & ApplicationInfo.FLAG_SYSTEM) != 0).put("at", installed(pm, i.packageName)));
         } catch (Exception ignored) { }
         Hub.log("apps", a.length() + " found");
         return a.toString();
     }
+
+    private static long installed(PackageManager pm, String p) {
+        try { return pm.getPackageInfo(p, 0).firstInstallTime; } catch (Exception e) { return 0; }
+    }
+
+    /** Room left on the device and on an SD card, in GB. */
+    static String disk() {
+        JSONArray a = new JSONArray();
+        try {
+            android.app.usage.StorageStatsManager m = Hub.app.getSystemService(android.app.usage.StorageStatsManager.class);
+            java.util.UUID u = android.os.storage.StorageManager.UUID_DEFAULT;
+            a.put(new JSONArray().put("Thor").put(gb(m.getFreeBytes(u))).put(gb(m.getTotalBytes(u))));
+        } catch (Exception e) {
+            android.os.StatFs f = new android.os.StatFs(android.os.Environment.getDataDirectory().getPath());
+            try { a.put(new JSONArray().put("Thor").put(gb(f.getAvailableBytes())).put(gb(f.getTotalBytes()))); } catch (Exception ignored) { }
+        }
+        try {
+            java.io.File[] l = Hub.app.getExternalFilesDirs(null);
+            for (int i = 1; i < l.length; i++) {
+                if (l[i] == null) continue;
+                android.os.StatFs f = new android.os.StatFs(l[i].getPath());
+                a.put(new JSONArray().put("SD card").put(gb(f.getAvailableBytes())).put(gb(f.getTotalBytes())));
+                break;
+            }
+        } catch (Exception ignored) { }
+        return a.toString();
+    }
+
+    private static double gb(long b) { return Math.round(b / 1e8) / 10.0; }
 }

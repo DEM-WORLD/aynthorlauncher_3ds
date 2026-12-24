@@ -29,14 +29,14 @@ jobs:
         run: gradle :app:assembleRelease --stacktrace
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk DEM-OS-2.1.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk DEM-OS-2.2.${{ github.run_number }}.apk
 
       - name: Publish a release for Obtainium
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1.${{ github.run_number }}
-          name: DEM//OS 2.1.${{ github.run_number }}${{ github.ref_name == 'beta' && ' (test build)' || '' }}
+          tag_name: v2.2.${{ github.run_number }}
+          name: DEM//OS 2.2.${{ github.run_number }}${{ github.ref_name == 'beta' && ' (test build)' || '' }}
           prerelease: ${{ github.ref_name == 'beta' }}
           make_latest: ${{ github.ref_name != 'beta' }}
           target_commitish: ${{ github.sha }}
-          files: DEM-OS-2.1.${{ github.run_number }}.apk
+          files: DEM-OS-2.2.${{ github.run_number }}.apk

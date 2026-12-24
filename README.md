@@ -15,13 +15,18 @@ missing game covers when you press the button for them. Nothing else leaves the 
 
 - **Five DEM styles** (Dem//Origin, Canvas, Amethyst, Mono, Lucent) and more, four ways to draw them
   (Mix, Flat, Glass, Ink), four main colors, your own wallpapers and fonts.
-- **Widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note and
-  ink tank. Press **X** on an empty space. Move and resize them by hand or with the D-pad.
+- **A clean start**: the white style, and an empty home. **All apps** (the magnifier) has everything. Hold an app there, or press
+  **X**, to put it on your home, open it on either screen, see its info or uninstall it.
+- **Bars your way**: Settings, Bars has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
+  name and every button. With the bars off, the time stays and your icons get the room.
+- **18 widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note, ink tank, calendar,
+  countdown, timer, checklist, world clock, most played, pick for me, Blot, storage and big word. Press **X** on an empty space.
+  Move and resize them by hand or with the D-pad.
 - **Your own games**: Settings, Games, pick the folder they are in. DEM//OS makes a folder for each console
   and opens each game in the app you choose, like Peanuts Native or Eden for Switch. It only reads that folder.
 - **Folders in four looks**, for all of them or one at a time.
 - **Pick a screen for each app** with **Y**. An app on one screen leaves the menu on the other.
-- **Search, recent apps, music controls, files and a play log** along the top.
+- **All apps with search, recent apps, music controls, files and a play log** along the top.
 - **Everything works from the controller.** Settings, Screens, Button guide lists it all.
 
 ## If something goes wrong

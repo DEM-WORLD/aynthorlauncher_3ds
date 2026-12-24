@@ -36,7 +36,7 @@ for k in ('eden', 'peanuts', 'ds'):
     print(k, adb('install', '-r', '-g', f'test/standin/build/outputs/apk/{k}/debug/standin-{k}-debug.apk', t=180).strip())
 time.sleep(12)
 before = sh('find /sdcard/ROMs -type f | sort | xargs -d "\\n" md5sum')
-ev("dem.theme('Dem//Origin')"); ev("dem.set.open('games'),1"); time.sleep(2)
+ev("dem.theme('Dem//Origin');dem.allHome()"); ev("dem.set.open('games'),1"); time.sleep(2)
 shot('g1-settings')
 
 
