@@ -17,6 +17,9 @@ missing game covers when you press the button for them. Nothing else leaves the 
   (Mix, Flat, Glass, Ink), four main colors, your own wallpapers and fonts.
 - **A clean start**: the white style, and an empty home. After an update it asks once if you want to start empty. **All apps** (the magnifier) has everything. Hold an app there, or press
   **X**, to put it on your home, open it on either screen, see its info or uninstall it.
+- **Settings you can see**: while you change something, the top screen shows both of your screens, small, just as they will look.
+  Settings starts with what most people use. Extended settings, on its first page, shows every small detail.
+- **Only the wallpaper on top**: Settings, Show and hide, "The top screen shows". The time and battery move to the bottom.
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
 - **Live wallpapers**: Settings, Wallpaper. Eight that run on across both screens in your colors, your own video, GIF or animated
@@ -25,7 +28,7 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Select several**: hold an app, or Settings, Icons. Pick as many as you like, then take them off home or put them in one folder.
 - **Your apps on the top screen** while an app is open on the bottom. Touch one, or use the buttons; Start shows all apps.
   Settings, Screens has the switch.
-- **Bars your way**: Settings, Bars has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
+- **Bars your way**: Settings, Show and hide has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
   name and every button. With the bars off, the time stays and your icons get the room.
 - **18 widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note, ink tank, calendar,
   countdown, timer, checklist, world clock, most played, pick for me, Blot, storage and big word. Press **X** on an empty space.

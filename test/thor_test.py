@@ -293,6 +293,17 @@ ev("document.querySelector('#msb [data-k=off]').click()"); time.sleep(1.5)
 check('three picked together leave home together', ev('dem.slots.filter(Boolean).length') == n - 3, f"{n} -> {ev('dem.slots.filter(Boolean).length')}")
 ev("dem.set.undo(),1"); time.sleep(1); check('and undo brings them back', ev('dem.slots.filter(Boolean).length') == n)
 
+# the preview in settings, and a top screen with only the wallpaper
+ev("dem.set.open('bars'),1"); time.sleep(3); shot('36-preview')
+x = ev("(()=>{const q=i=>document.querySelector(i).getBoundingClientRect(),a=q('#top'),b=q('#pvb'),c=q('#tin'),m=document.getElementById('mini'),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;const n=new Set();for(let i=0;i<d.length;i+=4096)n.add(d[i]+','+d[i+1]+','+d[i+2]);return JSON.stringify([c.width/a.width,b.width/a.width,b.right<=a.right+1,!!document.querySelector('#pvc #gear'),n.size])})()", 'top')
+v = json.loads(x) if str(x).startswith('[') else [0]
+check('settings shows both screens, small', len(v) == 5 and .5 < v[0] < .65 and .3 < v[1] < .45 and v[2] and v[3] and v[4] > 8, x)
+ev("dem.set.fo(dem.set.rk().findIndex(r=>r[2]=='The top screen shows')),dem.press('left'),1"); time.sleep(2.5); shot('37-wallpaper-preview')
+ev("dem.set.close(),1"); time.sleep(3); shot('38-only-wallpaper')
+check('only the wallpaper on top', ev("[...document.querySelectorAll('#stat *,#label *,.hint')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility!='hidden').length", 'top') == 0)
+ev("dem.set.open('bars'),1"); time.sleep(1); ev("dem.set.fo(dem.set.rk().findIndex(r=>r[2]=='The top screen shows')),dem.press('right'),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(2)
+check('and the app is back on top', ev("!!document.querySelector('#label b').getClientRects().length", 'top') is True and ev('dem.s.big&&dem.s.np&&dem.s.tbg') is True)
+
 # the sleek look, and live wallpapers
 ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=Sleek]').click()"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(3)
 shot('29-sleek'); whole('29-sleek')

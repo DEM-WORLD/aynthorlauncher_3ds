@@ -39,7 +39,7 @@ header{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 0}h1{font-size:32
 .hinge{height:14px;margin:0 7%;background:linear-gradient(#121417,#4a4f58 45%,#17191d)}
 .scr{position:relative;overflow:hidden;overflow:clip;border-radius:7px;container-type:inline-size;box-shadow:0 0 0 4px #060708;font-family:var(--font),sans-serif;font-weight:700;background:var(--bg);color:var(--tabT)}
 .top{aspect-ratio:16/9;--u:calc(100cqw/400)}.bot{aspect-ratio:1240/1080;--u:calc(100cqw/320)}
-.scr>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scr>canvas,#tin>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stat{position:absolute;left:calc(8*var(--u));right:calc(8*var(--u));top:0;height:calc(23*var(--u));display:flex;align-items:center;gap:calc(5*var(--u));font-size:calc(11.5*var(--u)*min(var(--ts),1.12))}
 .ink .stat,.wave .stat{color:var(--curT);height:calc(22*var(--u))}
 .stat svg{height:calc(11*var(--u));width:auto;flex:none}.wifi{padding:0 calc(14*var(--u));height:calc(13.5*var(--u));border-radius:calc(3*var(--u));display:grid;place-items:center;background:var(--cur);color:var(--curT);font-size:calc(9*var(--u))}
@@ -51,10 +51,15 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
 .label{position:absolute;left:0;right:0;top:calc(157*var(--u));height:calc(40*var(--u));display:grid;align-content:center;justify-items:center;text-align:center;color:var(--labT)}
 .label b{font-family:var(--title),sans-serif;font-size:calc(15*var(--u)*min(var(--ts),1.15));line-height:1.25;max-width:calc(270*var(--u));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.label span{font-size:calc(10.5*var(--u)*min(var(--ts),1.15));line-height:1.3;font-weight:500}
 .ink .label{top:calc(159*var(--u));transform:rotate(-.6deg)}
-.inset .label,.inset .hint,.inset #spin{display:none}
+.inset:not(.pv) .label,.inset:not(.pv) .hint,.inset #spin{display:none}
+#tin{position:absolute;inset:0;transform-origin:0 0}.pv #tin{pointer-events:none;overflow:hidden;border-radius:calc(9*var(--u))}.pv #top{background:color-mix(in srgb,var(--panel) 82%,#000)}.nostat #stat{visibility:hidden}
+#pvs{position:absolute;z-index:7;pointer-events:none;width:0;height:0}#pvs>*{position:absolute;z-index:0}#pvs .pvx{z-index:1}#pvs #pvb{inset:auto;margin:0;border-radius:var(--r);box-shadow:none;aspect-ratio:auto}#mini{position:absolute;inset:0;width:100%;height:100%}#pvc{position:absolute;inset:0}
+.pvx{display:grid;place-content:center;justify-items:center;gap:calc(5*var(--u));border-radius:var(--r);overflow:hidden;color:#fff;font:700 calc(13*var(--u))/1.2 var(--font),sans-serif}.pvx.app_{background:#101317}.pvx img{width:calc(64*var(--u));height:calc(64*var(--u));border-radius:22%}.pvx u{text-decoration:none;background:var(--cur);color:var(--curT);padding:calc(4*var(--u)) calc(10*var(--u));border-radius:9em}.pvx.zoom{animation:pvz .55s cubic-bezier(.2,.8,.3,1)}@keyframes pvz{from{transform:scale(.12);opacity:0}}
+.pv #tip{display:block}.pv #tip>div{height:100%;padding:calc(7*var(--u)) calc(11*var(--u));gap:calc(3*var(--u))}.pv #tipn{font-size:calc(14*var(--u))}
+.tiles.x5{grid-template-rows:repeat(4,minmax(0,1fr)) calc(30*var(--u))}.tiles.x5 .tile:not(.xt){gap:calc(2*var(--u))}.tiles.x5 .tile svg{width:calc(25*var(--u));height:calc(25*var(--u))}.tile.xt{align-items:center;grid-auto-flow:column;gap:calc(9*var(--u));background:none;box-shadow:inset 0 0 0 calc(1.5*var(--u)) var(--w8)}.row.act.more{opacity:.85}
 .ink .label.in>*{animation:inl .42s .12s both cubic-bezier(.2,.8,.3,1)}@keyframes inl{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 #spin{position:absolute;left:30%;right:30%;top:14%;height:52%;cursor:grab;touch-action:none}
-.busy>.stat,.busy>.label,.busy>.hint,.busy>.tab,.busy>.quick,.busy>.foot,.busy>.turn{opacity:0;transition:opacity .2s .25s}
+.busy>#tin>.stat,.busy>#tin>.label,.busy>#tin>.hint,.busy>.tab,.busy>.quick,.busy>.foot,.busy>.turn{opacity:0;transition:opacity .2s .25s}
 .tab,.quick,.foot{position:absolute;display:flex;align-items:center}.tab button,.quick button,.foot button,.turn,.cell,.back{border:0;background:none;padding:0;color:inherit}
 .scr button:focus{outline:0}
 .tab{top:0;height:calc(32*var(--u));z-index:5}.tab.l{left:0}.tab.r{right:0}.tab button{height:100%;width:calc(30*var(--u));display:grid;place-items:center}.tab.l button{width:calc(52*var(--u))}
@@ -158,11 +163,11 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
 .nogl .scr{background:var(--wall) center/cover}.nogl .cell{background:var(--panel);display:grid;place-items:center;overflow:hidden;font-size:24px}.nogl .cell img,.nogl .cell svg{width:76%;height:76%;border-radius:22%}.nogl .foot button,.nogl .label,.nogl .stat{background:var(--tab)}.nogl .dir.on{background:var(--panel)}
 </style>
 <section class="dev" id="dev" data-net="w" aria-label="Both screens">
-<div class="lid"><div class="scr top" id="top"><canvas id="g1"></canvas>
+<div class="lid"><div class="scr top" id="top"><div id="tin"><canvas id="g1"></canvas>
  <div class="stat" id="stat"><svg viewBox="0 0 20 14" fill="currentColor"><rect y="10" width="3.500" height="4" rx="1.200"/><rect x="5.300" y="7" width="3.500" height="7" rx="1.200"/><rect x="10.600" y="3.500" width="3.500" height="10.500" rx="1.200"/><rect x="16" width="3.500" height="14" rx="1.200"/></svg><svg id="wfi" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="2.800" stroke-linecap="round" role="img" aria-label="Wi-Fi"><path d="M2.500 6.500a14 14 0 0119 0M6.500 11a8 8 0 0111 0"/><circle cx="12" cy="15.200" r="1.500" fill="currentColor" stroke="none"/></svg><span class="wifi">Wi-Fi</span><span id="safeb" hidden>Safe mode</span><svg id="optb" viewBox="4 1.500 15 21" role="img" aria-label="Optimization is on"><path fill="currentColor" d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg><svg class="mark" viewBox="412 340 1094 400" fill="currentColor" aria-label="DEM"><use href="#demlogo" x="412" y="340" width="1094" height="400"/></svg><i class="gap"></i><span id="date"></span><span id="clock"></span><span id="batn" hidden>80%</span><i class="bat"></i></div>
  <div id="spin"></div><div class="label" id="label" aria-live="polite"></div>
  <button class="hint l" id="y"><b>Y</b><span id="wh"></span></button><div class="hint r">Page<b class="sq">L</b><b class="sq">R</b></div><div class="hint r" id="tgh"><span>All apps</span><b class="sq">Start</b></div><div id="tgt"></div><div id="tsh" hidden></div>
- <div id="tip" hidden><div><span id="tipn"></span><span id="tiph"></span></div><canvas id="mini" width="620" height="540" aria-label="Live picture of the bottom menu"></canvas></div>
+ </div><div id="tip" hidden><div><span id="tipn"></span><span id="tiph"></span></div></div>
  <div id="fps" hidden></div><div class="app" id="app1" hidden></div>
  <div id="ckt" hidden><div id="ckp"></div><div id="cks"></div><div id="ckv"></div></div>
  <div id="boot" hidden><p>DEM<b>//</b>OS</p><span id="bootm">for the AYN Thor</span></div>
@@ -182,6 +187,7 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
  <section id="ck" aria-label="Check-up" hidden><div id="ckh"></div><div id="ckn"></div><div id="ckl"></div><button id="ckb"></button></section>
  <div class="app" id="app2" hidden></div><div id="veil"></div><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
 </div><div class="pad" id="pad" role="group" aria-label="Controller"><button data-p="left" aria-label="Left">&#9664;</button><button data-p="up" aria-label="Up">&#9650;</button><button data-p="down" aria-label="Down">&#9660;</button><button data-p="right" aria-label="Right">&#9654;</button><span></span><button data-p="l">L</button><button class="hm" id="home" data-p="home">Home</button><button data-p="r">R</button><span></span><button data-p="a">A</button><button data-p="b">B</button><button data-p="x">X</button><button data-p="y">Y</button><button data-p="start" class="wd">Start</button></div></div>
+<div id="pvs" hidden><div class="scr bot" id="pvb"><canvas id="mini" width="620" height="540" aria-label="Live picture of the bottom screen"></canvas><div id="pvc"></div></div><div class="pvx" id="pvx1"></div><div class="pvx" id="pvx2"></div></div>
 </section>
 <style>
 aside{padding:4px 2px}h2{font-size:19px;line-height:1.2;margin:0 0 4px;font-weight:800}aside p{margin:0 0 12px;color:var(--soft);font-size:15px;line-height:1.45}
