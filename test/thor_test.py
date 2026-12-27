@@ -311,7 +311,7 @@ check('the color sets are drawn', x == '8 8', x)
 ev("document.querySelector('[data-n=\"3\"]').click(),1"); time.sleep(3); shot('41-candy-tried')
 check('a color set shows on the top screen before it is kept', until(lambda: ev('dem.s.c.cur', 'top') == '#e6327d', 8), str(ev('dem.s.c.cur', 'top')))
 x = ev("(()=>{const m=document.getElementById('mini'),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let n=0;for(let i=0;i<d.length;i+=64)if(d[i]>240&&d[i+1]>205&&d[i+1]<250&&d[i+2]>225)n++;return n+' of '+(d.length>>6)+' slow '+!!Glass.slowPeek})()", 'top'); print('   pink in the small picture:', x)
-check('and in the small picture of the bottom screen', int(str(x).split()[0]) > 200, x)
+check('and in the small picture of the bottom screen', str(x).split()[0].isdigit() and int(str(x).split()[0]) > 200, x)
 ev("document.getElementById('tryx').click(),1"); time.sleep(2); check('put back', ev('dem.s.c.cur') == '#10b3cb' and until(lambda: ev('dem.s.c.cur', 'top') == '#10b3cb', 8), str(ev('dem.s.c.cur', 'top')))
 ev("dem.set.open('f2'),1"); time.sleep(3); shot('42-fonts'); x = ev("dem.FONTS.filter(f=>!document.fonts.check('700 20px \"'+f+'\"')).join()"); check('every font loads', x == '', x)
 # OLED: what is black is really off
