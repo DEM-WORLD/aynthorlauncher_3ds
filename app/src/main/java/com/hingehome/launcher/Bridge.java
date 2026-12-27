@@ -186,6 +186,9 @@ final class Bridge {
             case "drop": Games.drop(arg); break;
             case "scan": Games.scan(); break;
             case "covers": Games.getCovers(); break;
+            case "art": Games.getArt(arg, null); break;
+            case "art1": { String[] p = arg.split("\\|", 2); if (p.length == 2 && p[0].matches("game:[0-9a-f]{4,20}")) Games.getArt(p[1], p[0]); break; }
+            case "noart": if (arg.isEmpty() || arg.matches("game:[0-9a-f]{4,20}")) Games.dropArt(arg); break;
             case "stop": Games.stopCovers = true; break;
             default: break;
         }

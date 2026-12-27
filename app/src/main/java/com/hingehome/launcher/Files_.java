@@ -64,6 +64,10 @@ final class Files_ {
             }
             if (p.startsWith("/art/") && Media.art != null) return bytes("image/jpeg", Media.art);
             if (p.startsWith("/icon/game:")) { byte[] b = Games.picture(p.substring(6)); return b == null ? none() : bytes("image/webp", b); }
+            if (p.startsWith("/hero/game:") || p.startsWith("/logo/game:")) {
+                java.io.File f = p.startsWith("/hero/") ? Games.hero(p.substring(6)) : Games.logo(p.substring(6));
+                return f.exists() ? bytes("image/webp", java.nio.file.Files.readAllBytes(f.toPath())) : none();
+            }
             if (p.startsWith("/icon/")) return bytes("image/png", icon(c, p.substring(6)));
             if (p.startsWith("/picked/")) {
                 Uri f = picks.get(Integer.parseInt(p.substring(8)));

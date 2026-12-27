@@ -319,6 +319,15 @@ ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t
 x = ev("(()=>{const G=demX.B,g=G.g,W=G.W,H=G.H,b=new Uint8Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,G.F[0].f);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);g.bindFramebuffer(g.FRAMEBUFFER,null);let n=0;for(let i=0;i<b.length;i+=4)if(!b[i]&&!b[i+1]&&!b[i+2])n++;return Math.round(n/W/H*100)})()")
 check('OLED: most of the bottom screen is switched off', isinstance(x, (int, float)) and x > 70, f'{x}% pure black')
 
+# the picture of what you are on fills the top, and other layouts below
+for st, tl, bl in (('Showcase', 'show', 'mosaic'), ('Lineup', 'show', 'row'), ('Gallery', 'case', 'flow')):
+    ev("dem.set.open('look'),1"); time.sleep(1); ev(f"document.querySelector('[data-t={st}]').click(),1"); time.sleep(2); ev("dem.set.keepIt(),1"); time.sleep(.5); ev("dem.set.close(),1"); time.sleep(3)
+    n = ev("dem.st().sel"); key(RIGHT, second); time.sleep(3)
+    check(f'{st}: both screens show it, and the D-pad moves', ev('dem.s.bl') == bl and ev('dem.s.tl', 'top') == tl and ev("document.getElementById('sc').hidden", 'top') is False and ev("dem.st().sel") != n and ev("document.getElementById('sctt').textContent", 'top') == ev("dem.slots[dem.st().sel].n"), str([ev('dem.s.tl', 'top'), ev("document.getElementById('sctt').textContent", 'top'), n, ev('dem.st().sel')]))
+    shot('50-' + st.lower())
+check('one app can have its own picture', ev("(()=>{const t=dem.slots.find(t=>t&&t.i&&!t.f);dem.set.edit(t,-1);document.querySelector('[data-c=\"#ff5fa2\"]').click();self.pt_=t.i;return true})()") and until(lambda: str(ev("dem.pics[JSON.parse(localStorage.getItem('demos1.pics'))&&Object.keys(JSON.parse(localStorage.getItem('demos1.pics')))[0]].src", 'top')).find('/pic/') > 0, 12), str(ev("localStorage.getItem('demos1.pics')", 'top')))
+shot('53-own-picture'); ev("dem.set.close(),1"); time.sleep(1)
+
 # the sleek look, and live wallpapers
 ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=Sleek]').click()"); time.sleep(1.5); check('a style is only tried at first', ev("dem.set.trying()") == 'Sleek' and str(ev("JSON.parse(localStorage.getItem('demos1.set')).t")) != 'Sleek'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(3)
 shot('29-sleek'); whole('29-sleek')

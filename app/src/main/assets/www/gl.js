@@ -24,6 +24,9 @@ float map(vec2 q){float d=1e4;if(uR.z>0.){vec2 a=abs(q-uR.xy)-uR.zw+uRad;d=min(m
  return d+(vn(q/(uPx*9.)+uSeed)-.5)*uRough*2.+(vn(q/(uPx*2.6)+uSeed*3.)-.5)*uRough*.5;}
 void main(){float d=map(p),k=clamp(.5-d,0.,1.)*uCol.a;vec3 c=uCol.rgb;vec4 r=vec4(c*k,k);
  float e=abs(map(p-uOff)+uLw*-.5)-uLw*(.32+.36*vn(p/(uPx*14.)+uSeed+7.));float l=clamp(.5-e,0.,1.)*uLine.a*uCol.a;o=vec4(uLine.rgb*l+r.rgb*(1.-l),l+r.a*(1.-l));}`,
+ // a picture on a plate that is turned away from you. uM goes from the screen back to the picture
+ tilt:HEAD+`uniform sampler2D uT;uniform mat3 uM;uniform float uA,uDim,uFade,uAr,uRr;void main(){vec3 h=uM*vec3(p,1.);vec2 f=h.xy/h.z;vec2 q=(f-.5)*vec2(uAr,1.);float d=box(q,vec2(uAr,1.)*.5,uRr),e=max(fwidth(d),1e-5);
+ float k=clamp(.5-d/e,0.,1.)*uA;if(k<=.003)discard;if(uFade>0.)k*=pow(clamp((f.y-1.+uFade)/uFade,0.,1.),1.6);vec4 c=texture(uT,clamp(f,0.,1.));o=vec4(c.rgb*uDim,c.a)*k;}`,
  // soft light or soft shadow
  soft:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=exp(-dot(f,f)*3.2)-.04;k=max(k,0.)*uCol.a;o=vec4(uCol.rgb*k,k);}`,
  add:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=max(exp(-dot(f,f)*3.2)-.04,0.)*uCol.a;o=vec4(uCol.rgb*k,0.);}`,
@@ -137,6 +140,11 @@ class Glass{
  // is the graphics chip still working on the last picture? Then a new one can wait, so pictures never pile up while a game keeps the chip busy. Never longer than a second
  busy(){const g=this.g;if(!this.done||this.host||g.isContextLost())return false;if(performance.now()-this.at<1000&&g.clientWaitSync(this.done,0,0)===g.TIMEOUT_EXPIRED)return true;g.deleteSync(this.done);this.done=null;return false}
  img(t,x,y,w,h,r=0,a=1,o={}){const u=this.u;this.draw('img',[x*u,y*u,w*u,h*u],{uT:t,uUV:o.uv||[0,0,1,1],uCol:o.col||[0,0,0,0],uFlat:o.col?1:0,uR:r*u,uA:a,uClip:[-1e4,1e4]})}
+ // the same with four corners, clockwise from the top left. They may be anywhere, so it can lean back
+ quad(t,c,o={}){const u=this.u,[a,b,d,e]=c.map(p=>[p[0]*u,p[1]*u]),x=c.map(p=>p[0]*u),y=c.map(p=>p[1]*u),X=Math.min(...x)-2,Y=Math.min(...y)-2,W=Math.max(...x)+2-X,H=Math.max(...y)+2-Y;if(W<4||H<4)return;
+  const sx=a[0]-b[0]+d[0]-e[0],sy=a[1]-b[1]+d[1]-e[1],p=b[0]-d[0],q=e[0]-d[0],r=b[1]-d[1],s=e[1]-d[1],D=p*s-q*r;if(Math.abs(D)<1e-3)return;const g=(sx*s-q*sy)/D,h=(p*sy-sx*r)/D,
+  A=b[0]-a[0]+g*b[0],B=e[0]-a[0]+h*e[0],C=a[0],E=b[1]-a[1]+g*b[1],F=e[1]-a[1]+h*e[1],G=a[1],m=[F-G*h,C*h-B,B*G-C*F,G*g-E,A-C*g,C*E-A*G,E*h-F*g,B*g-A*h,A*F-B*E],k=1/(m[8]||1e-9);
+  this.draw('tilt',[X,Y,W,H],{uT:t,uM:[m[0]*k,m[3]*k,m[6]*k,m[1]*k,m[4]*k,m[7]*k,m[2]*k,m[5]*k,m[8]*k],uA:o.a??1,uDim:o.dim??1,uFade:o.fade||0,uAr:o.ar||1,uRr:o.r||0})}
  // a hand-drawn picture around its middle
  hand(t,x,y,w,h,o={}){const u=this.u,m=(w+h)*.12+2;this.draw('hand',[(x-w-m)*u,(y-h-m)*u,(w+m)*2*u,(h+m)*2*u],{uT:t,uA:o.a??1,uRot:o.rot||0,uRev:o.rev??1,uC:[x*u,y*u],uS2:[w*u,h*u]})}
  // strokes: [x0,y0,x1,y1,radius]

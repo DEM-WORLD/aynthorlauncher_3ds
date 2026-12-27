@@ -165,6 +165,17 @@ check('a cover next to the games is used', str(ic('The Acorn Quest')).startswith
 ev("Thor.gamesDo('covers')"); r = until(lambda: str(ic('Tetris')).startswith('200'), 60, 2); print('\n'.join(l for l in log().splitlines() if l.startswith('games:'))[-1500:]); check('missing covers come from the libretro collection when asked', r, str(ic('Tetris')))
 opn('gb', 'Nothing'); time.sleep(3); shot('g5-cover'); ev("dem.press('b'),1")
 r = until(lambda: str(ic('Super Mario Odyssey')).startswith('200'), 30, 2); print('\n'.join(l for l in log().splitlines() if l.startswith('games: covers'))[-600:]); check('a Switch game gets its icon', r, str(ic('Super Mario Odyssey')))
+# title screens, logos and banners for the top screen
+hero = lambda n: ev("(()=>{const g=Thor.games().games.find(g=>g.n===%s);if(!g)return 'no game';const x=new XMLHttpRequest();x.open('GET','hero/'+encodeURIComponent(g.i),false);x.send();return x.status+' '+x.responseText.length+' '+g.k+' '+(g.h>0)})()" % json.dumps(n))
+ev("Thor.gamesDo('art','title')"); r = until(lambda: str(hero('Tetris')).startswith('200') and str(hero('Super Mario Odyssey')).startswith('200'), 90, 3); print('\n'.join(l for l in log().splitlines() if l.startswith('games: large'))[-600:])
+check('a title screen is fetched when asked', str(hero('Tetris')).startswith('200') and ' t true' in str(hero('Tetris')), str(hero('Tetris'))); check('a Switch game gets the banner of the store', str(hero('Super Mario Odyssey')).startswith('200') and ' b true' in str(hero('Super Mario Odyssey')), str(hero('Super Mario Odyssey')))
+ev("(()=>{dem.set.open('look');document.querySelector('[data-t=Showcase]').click();dem.set.keepIt();dem.set.close()})(),1"); time.sleep(4)
+ev("dem.pick(dem.slots.findIndex(t=>t&&t.L==='gb')),1"); time.sleep(1); ev("dem.press('a'),1")
+check('Showcase: it fills the top screen', until(lambda: ev("(m=>!!m&&m.naturalWidth>0&&!document.getElementById('sc').hidden)(document.querySelector('#sc .pl.on img'))", 'top') is True, 25, 1), str(ev("document.getElementById('sc').className+' '+document.getElementById('sctt').textContent", 'top')))
+ev("dem.press('b'),1"); time.sleep(1); ev("dem.pick(dem.slots.findIndex(t=>t&&t.L==='switch')),1"); time.sleep(4); shot('g8-showcase')
+ev("dem.press('a'),1"); time.sleep(1); ev("dem.pick(dem.slots.find(t=>t&&t.L==='switch').f.findIndex(t=>t&&t.n==='Harbor of Kites')),1"); time.sleep(4); shot('g9-cover'); ev("dem.press('b'),1"); time.sleep(1)
+ev("Thor.gamesDo('noart')"); check('and taken off the device again', until(lambda: str(hero('Tetris')).startswith('404'), 20), str(hero('Tetris')))
+ev("(()=>{dem.set.open('look');document.querySelector('[data-t=White]').click();dem.set.keepIt();dem.set.close()})(),1"); time.sleep(3)
 opn('switch', 'Nothing'); time.sleep(3); shot('g5-switch'); ev("dem.press('b'),1")
 # a screen whose density changes, or that starts with the wrong one: the page must still fit
 real = lambda w='bot': ev("innerWidth*devicePixelRatio*visualViewport.scale", w); wide = lambda w='bot': ev("document.getElementById(new URLSearchParams(location.search).get('screen')).clientWidth*devicePixelRatio", w)

@@ -22,6 +22,9 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Only the wallpaper on top**: Settings, Show and hide, "The top screen shows". The time and battery move to the bottom.
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
+- **Showcase, Lineup and Gallery**: three styles built around your games. The title screen or picture of the game you are on fills the top screen, with its logo and how long you played. Below are large tiles, one line, or covers standing in a row, and a dock with five apps. Settings, Layouts mixes them any way you like, also with every other style. Settings, Games gets title screens and logos from the free libretro collection and Switch banners from Nintendo's store, only when you ask for them.
+- **Your own pictures**: hold an app, game or folder and choose Change picture. Give it another icon, a plain tile in a color, or a picture of its own for the top screen.
+- **Settings**: search, everything in sight on one page, and a strip on the left to jump from anywhere to anywhere.
 - **OLED**: Settings, Style, OLED. As much of both screens as possible is pure black, where an OLED screen is switched off. App icons
   lose their background, and widgets, folders and menus turn black too. Icons, Icon colors has it for any style, or in one color.
 - **Fonts for every style**: 34 to choose from in Settings, Text and sound, each shown in its own letters. Load up to 12 of your own;

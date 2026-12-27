@@ -129,7 +129,7 @@ final class Games {
             JSONArray g = new JSONArray(), sy = new JSONArray(), r = new JSONArray();
             Map<String, Integer> count = new HashMap<>();
             for (JSONObject x : games.values()) {
-                g.put(new JSONObject().put("i", x.getString("i")).put("n", x.getString("n")).put("s", x.getString("s")).put("x", x.getJSONObject("f").names()).put("c", x.has("c") || cover(x.getString("i")).exists() ? stamp(x.getString("i")) : 0));
+                g.put(new JSONObject().put("i", x.getString("i")).put("n", x.getString("n")).put("s", x.getString("s")).put("x", x.getJSONObject("f").names()).put("c", x.has("c") || cover(x.getString("i")).exists() ? stamp(x.getString("i")) : 0).put("h", hero(x.getString("i")).lastModified() / 1000).put("l", logo(x.getString("i")).lastModified() / 1000).put("k", kinds().getString(x.getString("i"), "")));
                 count.merge(x.getString("s"), 1, Integer::sum);
             }
             PackageManager pm = Hub.app.getPackageManager();
@@ -537,28 +537,36 @@ final class Games {
             synchronized (Games.class) { ready(); g = games.get(id); }
             if (g == null || !g.has("c")) return null;
             try (InputStream in = Hub.app.getContentResolver().openInputStream(DocumentsContract.buildDocumentUriUsingTree(Uri.parse(g.getString("r")), g.getString("c")))) {
-                if (!save(id, all(in, 24 << 20))) return null;
+                if (!save(f, all(in, 24 << 20), 512, 88)) return null;
             }
         }
         return Files.readAllBytes(f.toPath());
     }
 
-    private static boolean save(String id, byte[] b) throws java.io.IOException {
+    /** The large picture and the logo of a game, for the top screen. Only there after you asked for them. */
+    private static File art(String dir, String id) { File f = new File(Hub.app.getFilesDir(), dir); f.mkdirs(); return new File(f, id.replaceAll("[^a-z0-9]", "")); }
+    static File hero(String id) { return art("hero", id); }
+    static File logo(String id) { return art("logo", id); }
+    /** What the large picture is: t for a title screen, s for one from the game, b for the banner of the store. */
+    private static SharedPreferences kinds() { return Hub.app.getSharedPreferences("art", 0); }
+
+    /** Keeps a copy no larger than it has to be. Small pictures, like the title screens of old consoles, keep every dot. */
+    private static boolean save(File to, byte[] b, int most, int q) throws java.io.IOException {
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(b, 0, b.length, o);
         if (o.outWidth < 8 || o.outHeight < 8) return false;
-        o.inSampleSize = Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / 512));
+        o.inSampleSize = Integer.highestOneBit(Math.max(1, Math.max(o.outWidth, o.outHeight) / most));
         o.inJustDecodeBounds = false;
         Bitmap m = BitmapFactory.decodeByteArray(b, 0, b.length, o);
         if (m == null) return false;
-        float k = Math.min(1f, 512f / Math.max(m.getWidth(), m.getHeight()));
+        float k = Math.min(1f, (float) most / Math.max(m.getWidth(), m.getHeight()));
         Bitmap z = k < 1 ? Bitmap.createScaledBitmap(m, Math.max(1, Math.round(m.getWidth() * k)), Math.max(1, Math.round(m.getHeight() * k)), true) : m;
         ByteArrayOutputStream w = new ByteArrayOutputStream();
-        z.compress(android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP, 88, w);
-        File n = new File(cover(id).getPath() + ".new");
+        z.compress(android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP, q, w);
+        File n = new File(to.getPath() + ".new");
         Files.write(n.toPath(), w.toByteArray());
-        Files.move(n.toPath(), cover(id).toPath(), StandardCopyOption.REPLACE_EXISTING);
+        Files.move(n.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return true;
     }
 
@@ -566,7 +574,7 @@ final class Games {
         if (!id.matches("game:[0-9a-f]{4,20}")) return false;
         try {
             if (data.isEmpty()) { cover(id).delete(); changed(); return true; }
-            boolean ok = save(id, android.util.Base64.decode(data, android.util.Base64.DEFAULT));
+            boolean ok = save(cover(id), android.util.Base64.decode(data, android.util.Base64.DEFAULT), 512, 88);
             if (ok) changed();
             return ok;
         } catch (Exception e) {
@@ -601,7 +609,7 @@ final class Games {
                 } catch (Exception e) { why = String.valueOf(e); }
                 if (t != null) {
                     named++;
-                    int r = fetch(g.optString("i"), c.home, t, true);
+                    int r = fetch(cover(g.optString("i")), c.home, "Named_Boxarts", t, true, 512, 88);
                     if (r == 200) { got++; broken = 0; } else if (r != 404) broken++;
                 }
                 if (seen % 5 == 0 || seen == todo) { say("covers", seen + " of " + todo); if (got > 0) changed(); }
@@ -612,10 +620,73 @@ final class Games {
         });
     }
 
-    private static int fetch(String id, String home, String name, boolean follow) {
+    /**
+     * Fetches the title screen (or a picture of the game itself) and the logo of each game, for the top screen. The same free
+     * collection as the covers; for Switch games it is the banner of Nintendo's store. Runs only when you ask for it.
+     * want: "title" or "snap", which of the two comes first. only: just this game, and what it has is replaced.
+     */
+    static void getArt(String want, String only) {
+        stopCovers = false;
+        why = "";
+        List<JSONObject> need = new ArrayList<>();
+        synchronized (Games.class) {
+            ready();
+            for (JSONObject g : games.values()) {
+                String i = g.optString("i");
+                if (only != null ? only.equals(i) : !hero(i).exists() || !logo(i).exists() && !has(new File(logo(i).getPath() + ".no"))) if (!bySys.get(g.optString("s")).optString("art").isEmpty()) need.add(g);
+            }
+        }
+        need.sort((x, y) -> x.optString("s").compareTo(y.optString("s")));
+        web.execute(() -> {
+            int got = 0, seen = 0, broken = 0;
+            Map<String, Covers> lists = new HashMap<>();
+            for (JSONObject g : need) {
+                if (stopCovers || broken > 6) break;
+                seen++;
+                String sys = g.optString("s"), id = g.optString("i");
+                try {
+                    Covers c = lists.get(sys);
+                    if (c == null) try (java.io.Reader in = new java.io.InputStreamReader(Hub.app.getAssets().open("covers/" + sys + ".txt"), StandardCharsets.UTF_8)) { lists.clear(); lists.put(sys, c = new Covers(in, true)); }
+                    List<String> l = c.ranked(DISC.matcher(g.optString("b")).replaceAll("").trim(), g.optString("n"), g.optString("t"));
+                    boolean store = c.home.startsWith("https:");
+                    int r = 404;
+                    if (only != null || !hero(id).exists()) {
+                        String[] kinds = store ? new String[]{""} : want.equals("snap") ? new String[]{"Named_Snaps", "Named_Titles"} : new String[]{"Named_Titles", "Named_Snaps"};
+                        for (int i = 0; i < Math.min(2, l.size()) && r == 404; i++) for (String k : kinds) if ((r = fetch(hero(id), c.home, k, l.get(i), true, 1280, 86)) != 404) { if (r == 200) kinds().edit().putString(id, store ? "b" : k.equals("Named_Titles") ? "t" : "s").apply(); break; }
+                        if (r == 200) got++;
+                    }
+                    if (!store && !logo(id).exists() && r != -1) {
+                        int q = 404;
+                        for (int i = 0; i < Math.min(2, l.size()) && q == 404; i++) q = fetch(logo(id), c.home, "Named_Logos", l.get(i), true, 640, 90);
+                        if (q == 404) new File(logo(id).getPath() + ".no").createNewFile();             // there is none, so it is not asked for again
+                        if (q != 404) r = q;
+                    }
+                    if (r == 200) broken = 0; else if (r != 404) broken++;
+                } catch (Exception e) { why = String.valueOf(e); }
+                if (seen % 3 == 0 || seen == need.size()) { if (only == null) say("art", seen + " of " + need.size()); if (got > 0) changed(); }
+            }
+            Hub.log("games", "large pictures: " + got + " added, " + seen + " of " + need.size() + " looked for" + (why.isEmpty() ? "" : ", " + why));
+            changed();
+            say(broken > 6 || broken > 0 && got == 0 ? "artoff" : "arted", got);
+        });
+    }
+
+    private static boolean has(File f) { return f.exists() && System.currentTimeMillis() - f.lastModified() < 30L * 86_400_000; }
+
+    /** Takes the large pictures and logos off the device again: of one game, or all of them. */
+    static void dropArt(String id) {
+        for (String d : new String[]{"hero", "logo"}) {
+            if (!id.isEmpty()) { art(d, id).delete(); continue; }
+            File[] l = new File(Hub.app.getFilesDir(), d).listFiles();
+            if (l != null) for (File f : l) f.delete();
+        }
+        changed();
+    }
+
+    private static int fetch(File to, String home, String kind, String name, boolean follow, int most, int q) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(home.startsWith("https:") ? home + name + ".jpg" : "https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/Named_Boxarts/" + enc(name) + ".png").openConnection();
+            c = (HttpURLConnection) new URL(home.startsWith("https:") ? home + name + ".jpg" : "https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/" + kind + "/" + enc(name) + ".png").openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             c.setInstanceFollowRedirects(false);
@@ -625,8 +696,8 @@ final class Games {
             byte[] b;
             try (InputStream in = c.getInputStream()) { b = all(in, 12 << 20); }
             String t = b.length < 300 ? new String(b, StandardCharsets.UTF_8).trim() : "";             // the collection uses small files that only name another one
-            if (follow && t.endsWith(".png") && !t.contains("/")) return fetch(id, home, t.substring(0, t.length() - 4), false);
-            return save(id, b) ? 200 : 404;
+            if (follow && t.endsWith(".png") && !t.contains("/")) return fetch(to, home, kind, t.substring(0, t.length() - 4), false, most, q);
+            return save(to, b, most, q) ? 200 : 404;
         } catch (Exception e) {
             why = String.valueOf(e);
             return -1;
