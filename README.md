@@ -18,10 +18,14 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **A clean start**: the white style, and an empty home. After an update it asks once if you want to start empty. **All apps** (the magnifier) has everything. Hold an app there, or press
   **X**, to put it on your home, open it on either screen, see its info or uninstall it.
 - **Settings you can see**: while you change something, the top screen shows both of your screens, small, just as they will look.
-  Settings starts with what most people use. Extended settings, on its first page, shows every small detail.
+  Styles, color sets, fonts and wallpapers are only tried on at first: touch one to see it, touch it again (or press **A**) to keep it.
 - **Only the wallpaper on top**: Settings, Show and hide, "The top screen shows". The time and battery move to the bottom.
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
+- **OLED**: Settings, Style, OLED. As much of both screens as possible is pure black, where an OLED screen is switched off. App icons
+  lose their background, and widgets, folders and menus turn black too. Icons, Icon colors has it for any style, or in one color.
+- **Fonts for every style**: 34 to choose from in Settings, Text and sound, each shown in its own letters. Load up to 12 of your own;
+  they stay on your device. White and Black keep the classic handheld letters.
 - **Live wallpapers**: Settings, Wallpaper. Eight that run on across both screens in your colors, your own video, GIF or animated
   WebP (up to 150 MB, a different one per screen if you like), and one that takes on the colors of the app you are on. They
   hold still while you play, after two minutes without a touch, and when the battery is low.
@@ -30,8 +34,8 @@ missing game covers when you press the button for them. Nothing else leaves the 
   Settings, Screens has the switch.
 - **Bars your way**: Settings, Show and hide has a switch for the top bar, the bottom bar, the time, date, battery, Wi-Fi, button hints, app
   name and every button. With the bars off, the time stays and your icons get the room.
-- **18 widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note, ink tank, calendar,
-  countdown, timer, checklist, world clock, most played, pick for me, Blot, storage and big word. Press **X** on an empty space.
+- **16 widgets like stickers**: record player, picture, weather, Thor monitor, clock, keep playing, note, ink tank, calendar,
+  countdown, timer, checklist, world clock, most played, pick for me and storage. Press **X** on an empty space.
   Move and resize them by hand or with the D-pad.
 - **Your own games**: Settings, Games, pick the folder they are in. DEM//OS makes a folder for each console
   and opens each game in the app you choose, like Peanuts Native or Eden for Switch. It only reads that folder.
@@ -75,3 +79,4 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.
 
 Made by [DEM](https://dem-world.github.io/DEM/). [Instagram](https://www.instagram.com/dr.dem_/), [Ko-fi](https://ko-fi.com/drdem)
+- The fonts are free to share. Their licenses are in `app/src/main/assets/www/fonts/LICENSES.txt`.

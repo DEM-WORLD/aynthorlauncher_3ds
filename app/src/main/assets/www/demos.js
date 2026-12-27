@@ -617,7 +617,7 @@ function wfSet(){if(!A||!A.F||!s.wf)return;const t=cur(),m=t&&!t.w&&!t.s&&!t.f&&
 function follow(g,w,h,key){if(key!=='w1'||!s.wf)return;const o=1-wfL,v=cl(wfS.v);if(wfHas[o]&&v<1)g.img(g.get('wf'+o),0,0,w,h,0,wfHas[wfL]?1:1-v);if(wfHas[wfL])g.img(g.get('wf'+wfL),0,0,w,h,0,v)}
 // ---------- the sleek look
 const capt=()=>{const t=cur();$('cap').textContent=t?t.w?wName(t):t.n||'':q>=0?NAMES_[TOPROW()[q]]||'':''};
-function ring_(g,x,y,w,h,pr){const a=w*pr,b=h*pr,k=Math.min(a,b),t=g.get('cring');for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]])g.img(t,i?x+a-k:x-a,j?y+b-k:y-b,k,k,0,1,{uv:[i*.5,j*.5,.5,.5]});if(a>k+.1)for(const j of[0,1])g.img(t,x-a+k,j?y+b-k:y-b,(a-k)*2,k,0,1,{uv:[.499,j*.5,.002,.5]});if(b>k+.1)for(const i of[0,1])g.img(t,i?x+a-k:x-a,y-b+k,k,(b-k)*2,0,1,{uv:[i*.5,.499,.5,.002]});grip(g,x,y,w,h)}
+function ring_(g,x,y,w,h,pr){const a=w*pr,b=h*pr,k=Math.min(a,b,U_()*1.2),t=g.get('cring');for(const[i,j]of[[0,0],[1,0],[0,1],[1,1]])g.img(t,i?x+a-k:x-a,j?y+b-k:y-b,k,k,0,1,{uv:[i*.5,j*.5,.5,.5]});if(a>k+.1)for(const j of[0,1])g.img(t,x-a+k,j?y+b-k:y-b,(a-k)*2,k,0,1,{uv:[.499,j*.5,.002,.5]});if(b>k+.1)for(const i of[0,1])g.img(t,i?x+a-k:x-a,y-b+k,k,(b-k)*2,0,1,{uv:[i*.5,.499,.5,.002]});grip(g,x,y,w,h)}
 // Sleek brings its own bars. Yours are kept, and come back with the next style
 function dress(){if(s.lv!=='video')s.vc=null;const z=!!(TH[s.t]||{}).sleek,K=Object.keys(SLK);if(z&&!s.pre){s.pre=Object.fromEntries(K.map(k=>[k,s[k]]));Object.assign(s,SLK)}else if(!z&&s.pre){const p=s.pre;s.pre=null;for(const k of K)if(typeof p[k]===typeof s[k])s[k]=p[k]}}
 
