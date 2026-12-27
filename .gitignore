@@ -6,3 +6,4 @@ local.properties
 .idea/
 
 results/
+__pycache__/
