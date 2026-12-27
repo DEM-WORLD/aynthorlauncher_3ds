@@ -22,7 +22,7 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Only the wallpaper on top**: Settings, Show and hide, "The top screen shows". The time and battery move to the bottom.
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
-- **Gallery, Records, Cinema and Cases**: four kinds of cover flow. Rounded covers over a dark mirror, a stack of worn record sleeves you go through with up and down, a shelf of old tape boxes where the one you are on turns around and its tape looks out, and a long row of clear cases. Apps get a poster made from their icon.
+- **Gallery, Records, Cinema and Cases**: four kinds of cover flow. Rounded covers over a dark mirror, a stack of CDs you go through with up and down (press A and the case opens: the disc turns and the inside of the lid says what it is, A again starts it), a shelf of old tape boxes where the one you are on turns around and its tape looks out, and a long row of clear cases. Apps get a poster made from their icon.
 - **Only your wallpaper, and what you put on it**: Settings, Layouts, Wallpaper only, for the top screen, the bottom screen or both.
   Hold an empty place or press X to add widgets, apps and games. Drag them where you want, or pick Move and use the D-pad; L and R change the size.
 - **Seven clocks**: Settings, Layouts, Clock turns the top screen into nothing but a clock: Plain, Flip, Dots, Poster, Melted, Paper and Dancing.

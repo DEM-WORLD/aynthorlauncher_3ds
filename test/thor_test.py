@@ -611,6 +611,9 @@ for n, th in enumerate(('Series', 'Showcase', 'Records', 'Cinema', 'Cases')):
     ev("dem.pick(Math.max(0,dem.slots.findIndex(t=>t&&t.w)))"); time.sleep(6); shot(f'7{n}-widgets-{th.lower()}')
     ev("dem.press('left')"); time.sleep(.5); ev("dem.press('left')"); time.sleep(5)
     if th in ('Cinema', 'Records'): shot(f'8{n}-{th.lower()}')
+ev("dem.theme('Records','flat')"); time.sleep(3); ev("dem.pick(Math.max(0,dem.slots.findIndex(t=>t&&t.i&&!t.w&&!t.f)))"); time.sleep(3); ev("dem.press('a')"); time.sleep(1); shot('90-cd-opening'); time.sleep(4); shot('91-cd-open')
+check('A opens the CD first and starts nothing', ev("!!dem.cd.t") is True and not ev("dem.st().run.top"), str(ev("dem.st().run")))
+ev("dem.press('b')"); time.sleep(2); check('B closes it again', ev("!dem.cd.t") is True)
 check('widgets draw without errors in every layout', str(ev("dem.log.filter(l=>/could not be drawn|Error/.test(JSON.stringify(l))).length")) == E0, E0)
 
 mem = sh(f'dumpsys meminfo {PKG} | grep -E "TOTAL PSS|TOTAL RSS"').strip()
