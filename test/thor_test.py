@@ -604,6 +604,15 @@ bad = [p for p in ('look', 'lay', 'color', 'wall', 'text', 'bars', 'move', 'icon
 check('every part of every settings page shows something', not bad, str(bad))
 ev("dem.set.open('bars'),dem.set.seg(1)"); time.sleep(2); shot('63-tabs'); ev("dem.set.close();dem.put('tl','classic');dem.put('bl','grid')"); time.sleep(3)
 
+# ---- widgets in every layout: as tiles, covers, tape boxes and record sleeves, and nothing goes wrong while they are drawn
+E0 = str(ev("dem.log.filter(l=>/could not be drawn|Error/.test(JSON.stringify(l))).length"))
+for n, th in enumerate(('Series', 'Showcase', 'Records', 'Cinema', 'Cases')):
+    ev(f"dem.theme('{th}','flat')"); time.sleep(3)
+    ev("dem.pick(Math.max(0,dem.slots.findIndex(t=>t&&t.w)))"); time.sleep(6); shot(f'7{n}-widgets-{th.lower()}')
+    ev("dem.press('left')"); time.sleep(.5); ev("dem.press('left')"); time.sleep(5)
+    if th in ('Cinema', 'Records'): shot(f'8{n}-{th.lower()}')
+check('widgets draw without errors in every layout', str(ev("dem.log.filter(l=>/could not be drawn|Error/.test(JSON.stringify(l))).length")) == E0, E0)
+
 mem = sh(f'dumpsys meminfo {PKG} | grep -E "TOTAL PSS|TOTAL RSS"').strip()
 print('memory', mem)
 print('webview memory', sh('dumpsys meminfo | grep -iE "hingehome|webview:sandboxed" | head -6').strip())
