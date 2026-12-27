@@ -28,7 +28,7 @@ void main(){float d=map(p),k=clamp(.5-d,0.,1.)*uCol.a;vec3 c=uCol.rgb;vec4 r=vec
  tilt:HEAD+`uniform sampler2D uT;uniform mat3 uM;uniform float uA,uDim,uFade,uAr,uRr;void main(){vec3 h=uM*vec3(p,1.);vec2 f=h.xy/h.z;vec2 q=(f-.5)*vec2(uAr,1.);float d=box(q,vec2(uAr,1.)*.5,uRr),e=max(fwidth(d),1e-5);
  float k=clamp(.5-d/e,0.,1.)*uA;if(k<=.003)discard;if(uFade>0.)k*=pow(clamp((f.y-1.+uFade)/uFade,0.,1.),1.6);vec4 c=texture(uT,clamp(f,0.,1.));o=vec4(c.rgb*uDim,c.a)*k;}`,
  // soft light or soft shadow
- soft:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=exp(-dot(f,f)*3.2)-.04;k=max(k,0.)*uCol.a;o=vec4(uCol.rgb*k,k);}`,
+ soft:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=exp(-dot(f,f)*3.2)-.04;k=max(k,0.)*uCol.a;float n=k>.004?(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/170.:0.;o=vec4(max(uCol.rgb*k+n,0.),k);}`,
  add:HEAD+`uniform vec4 uCol;void main(){vec2 f=(p-uBox.xy)/uBox.zw*2.-1.;float k=max(exp(-dot(f,f)*3.2)-.04,0.)*uCol.a;o=vec4(uCol.rgb*k,0.);}`,
  down:HEAD+`uniform sampler2D uT;uniform vec2 uPx;void main(){vec2 u=uv(p);o=(texture(uT,u)*4.+texture(uT,u+uPx)+texture(uT,u-uPx)+texture(uT,u+vec2(uPx.x,-uPx.y))+texture(uT,u-vec2(uPx.x,-uPx.y)))/8.;}`,
  up:HEAD+`uniform sampler2D uT;uniform vec2 uPx;void main(){vec2 u=uv(p),h=uPx*2.;o=(texture(uT,u+vec2(-h.x,0))+texture(uT,u+vec2(h.x,0))+texture(uT,u+vec2(0,h.y))+texture(uT,u-vec2(0,h.y))+2.*(texture(uT,u+uPx)+texture(uT,u-uPx)+texture(uT,u+vec2(uPx.x,-uPx.y))+texture(uT,u-vec2(uPx.x,-uPx.y))))/12.;}`,

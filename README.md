@@ -23,13 +23,17 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Sleek**: Settings, Style, Sleek (or Sleek Light). The top screen shows only the time, Wi-Fi and battery, the icons stand on
   their own, and the rest is your wallpaper. Your own bars come back when you pick another style.
 - **Gallery, Records, Cinema and Cases**: four kinds of cover flow. Rounded covers over a dark mirror, a stack of records you go through with up and down, boxes on a movie shelf that turn around, and a long row of clear cases. Apps get a poster made from their icon.
+- **Only your wallpaper, and what you put on it**: Settings, Layouts, Wallpaper only, for the top screen, the bottom screen or both.
+  Hold an empty place or press X to add widgets, apps and games. Drag them where you want, or pick Move and use the D-pad; L and R change the size.
 - **Seven clocks**: Settings, Layouts, Clock turns the top screen into nothing but a clock: Plain, Flip, Dots, Poster, Melted, Paper and Dancing.
 - **Snow** is the White from before version 2.2.14. Styles that only change the color are now in Settings, Colors.
 - **Series**: laid out like a modern game console. The top screen has your name, shortcuts, a row of tiles and four cards: browse your games, keep playing, music, and one that picks something for you. The bottom screen is a library with a tab for every folder. L and R change tabs.
 - **White and Black**, and Red, Blue, Yellow and Pink in Settings, Colors, follow the real 3DS menu closely: soft top bar with a blue signal and battery, a tray set into the page, thick corner brackets that move a little, and folders that show their first letter.
 - **Showcase, Lineup and Gallery**: three styles built around your games. The title screen or picture of the game you are on fills the top screen, with its logo and how long you played. Below are large tiles, one line, or covers standing in a row, and a dock with five apps. Settings, Layouts mixes them any way you like, also with every other style. Settings, Games gets title screens and logos from the free libretro collection and Switch banners from Nintendo's store, only when you ask for them.
 - **Your own pictures**: hold an app, game or folder and choose Change picture. Give it another icon, a plain tile in a color, or a picture of its own for the top screen.
-- **Settings**: search, everything in sight on one page, and a strip on the left to jump from anywhere to anywhere.
+- **Settings**: search, everything in sight on one page, a strip on the left to jump from anywhere to anywhere, and tabs inside the long pages
+  so what belongs together sits together.
+- **Start**: a few lines of code type themselves on both screens and turn into DEM//OS. Any button or touch skips it. Settings, Motion turns it off.
 - **OLED**: Settings, Style, OLED. As much of both screens as possible is pure black, where an OLED screen is switched off. App icons
   lose their background, and widgets, folders and menus turn black too. Icons, Icon colors has it for any style, or in one color.
 - **Fonts for every style**: 34 to choose from in Settings, Text and sound, each shown in its own letters. Load up to 12 of your own;

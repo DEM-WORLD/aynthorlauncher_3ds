@@ -462,6 +462,9 @@ until(lambda: log().rstrip().rfind('bot: ready') > 0, 60); time.sleep(8)
 ev("dem.theme('Dem//Origin');dem.press('home');dem.press('home')")
 ev("['clock','record','weather','monitor','tank','note','jump'].forEach(k=>dem.addW(k)),1")
 time.sleep(3)
+for _ in range(2):                          # right after a restart the page may still be the old one: look, and ask again
+    if "monitor" not in str(ev("dem.slots.map(t=>t&&t.w).join()")):
+        time.sleep(6); ev("dem.theme('Dem//Origin');dem.press('home');dem.press('home')"); ev("['clock','record','weather','monitor','tank','note','jump'].forEach(k=>dem.addW(k)),1"); time.sleep(3)
 lay = "dem.slots.map(t=>t?(t.w?t.w+t.W+'x'+t.H:t.n||t.s):0).join()"
 before = ev(lay)
 check('widgets are on the menu', all(k in str(before) for k in ('record', 'weather', 'monitor', 'tank')), str(before)[:200])
@@ -588,6 +591,18 @@ until(lambda: log().rstrip().rfind('top: ready') > log().rfind('now top'), 60)
 time.sleep(10)
 shot('11-two-again')
 whole('11-two-again')
+
+# ---- both screens with nothing but the wallpaper, and things put on them
+ev("dem.set.close&&dem.set.close();dem.theme('Sleek','flat');dem.put('tl','wall');dem.put('bl','wall')"); time.sleep(4); shot('60-wall-empty'); whole('60-wall-empty')
+ev("dem.wadd('t','clock');dem.wadd('t','cal');dem.wadd('b','note');dem.wadd('b','tank'),1"); time.sleep(5); shot('61-wall-things'); whole('61-wall-things')
+check('the top screen has its own things', until(lambda: ev("dem.wall().t.length", 'top') == 2, 15), str(ev("dem.wall().t.length", 'top')))
+W0 = ev("JSON.stringify(dem.wall().t.map(t=>[t.w,Math.round(t.x)]))")
+sh(f'am force-stop {PKG}'); time.sleep(1); key(HOME); time.sleep(3); shot('62-start'); time.sleep(12)
+check('they are still there after a restart', until(lambda: ev("JSON.stringify(dem.wall().t.map(t=>[t.w,Math.round(t.x)]))") == W0, 30), str(W0))
+check('the start is over on both screens', ev("document.getElementById('bootb').hidden") is True and ev("document.getElementById('boot').hidden", 'top') is True)
+bad = [p for p in ('look', 'lay', 'color', 'wall', 'text', 'bars', 'move', 'icons', 'games', 'screens', 'fix', 'save') if not ev(f"(()=>{{dem.set.open('{p}');const n=dem.set.secs().length;for(let i=0;i<n;i++){{dem.set.seg(i);if(![...document.querySelectorAll('#setb button')].some(b=>b.offsetParent&&b.dataset.sg===undefined))return false}}return true}})()")]
+check('every part of every settings page shows something', not bad, str(bad))
+ev("dem.set.open('bars'),dem.set.seg(1)"); time.sleep(2); shot('63-tabs'); ev("dem.set.close();dem.put('tl','classic');dem.put('bl','grid')"); time.sleep(3)
 
 mem = sh(f'dumpsys meminfo {PKG} | grep -E "TOTAL PSS|TOTAL RSS"').strip()
 print('memory', mem)
