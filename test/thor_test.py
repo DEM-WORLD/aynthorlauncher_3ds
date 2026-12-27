@@ -306,7 +306,7 @@ check('and the app is back on top', ev("!!document.querySelector('#label b').get
 
 # colors, tried on before they are kept, and shown on both screens
 ev("dem.set.open('color'),1"); time.sleep(3); ev("document.querySelector('[data-n]').scrollIntoView(),1"); time.sleep(1); shot('40-palettes')
-x = ev("(()=>{const l=[...document.querySelectorAll('[data-n] i')];return l.length+' '+l.filter(i=>i.style.backgroundImage.length>400&&i.getBoundingClientRect().width>20&&i.getBoundingClientRect().height>15).length})()")
+x = ev("(()=>{const l=[...document.querySelectorAll('.th[data-n] i')];return l.length+' '+l.filter(i=>i.style.backgroundImage.length>400&&i.getBoundingClientRect().width>20&&i.getBoundingClientRect().height>15).length})()")
 check('the color sets are drawn', x == '8 8', x)
 ev("document.querySelector('[data-n=\"3\"]').click(),1"); time.sleep(3); shot('41-candy-tried')
 check('a color set shows on the top screen before it is kept', until(lambda: ev('dem.s.c.cur', 'top') == '#e6327d', 8), str(ev('dem.s.c.cur', 'top')))
@@ -315,7 +315,7 @@ check('and in the small picture of the bottom screen', str(x).split()[0].isdigit
 ev("document.getElementById('tryx').click(),1"); time.sleep(2); check('put back', ev('dem.s.c.cur') == '#10b3cb' and until(lambda: ev('dem.s.c.cur', 'top') == '#10b3cb', 8), str(ev('dem.s.c.cur', 'top')))
 ev("dem.set.open('f2'),1"); time.sleep(3); shot('42-fonts'); x = ev("dem.FONTS.filter(f=>!document.fonts.check('700 20px \"'+f+'\"')).join()"); check('every font loads', x == '', x)
 # OLED: what is black is really off
-ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=OLED]').click(),1"); time.sleep(3); shot('43-oled-tried'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(4); shot('44-oled'); whole('44-oled')
+ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=OLED]').click(),1"); time.sleep(3); shot('43-oled-tried'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(4); shot('44-oled'); b, of = black('44-oled'); check('OLED: the top screen is black but for the bar', b > of * .9, f'{b} of {of} black')
 x = ev("(()=>{const G=demX.B,g=G.g,W=G.W,H=G.H,b=new Uint8Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,G.F[0].f);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);g.bindFramebuffer(g.FRAMEBUFFER,null);let n=0;for(let i=0;i<b.length;i+=4)if(!b[i]&&!b[i+1]&&!b[i+2])n++;return Math.round(n/W/H*100)})()")
 check('OLED: most of the bottom screen is switched off', isinstance(x, (int, float)) and x > 70, f'{x}% pure black')
 
@@ -482,6 +482,12 @@ for i in range(int(styles or 0) if str(styles).isdigit() else 0):
     ev(f"document.querySelectorAll('.th')[{i}].click()"); time.sleep(1.2)
     shot('style'); shots.pop(); b, of = black('style')
     own = ev("String(dem.A().wk||'').slice(0,1)+(dem.A().T.w1?1:0)", 'top')
+    if ev('dem.s.t') == 'OLED':
+        continue                            # all black on purpose
+    for _ in range(3):                      # the emulator can be a step behind
+        if b <= of * .5 and own == 'p1':
+            break
+        time.sleep(3); shot('style'); shots.pop(); b, of = black('style'); own = ev("String(dem.A().wk||'').slice(0,1)+(dem.A().T.w1?1:0)", 'top')
     if b > of * .5 or own != 'p1':
         bad.append((ev('dem.s.t'), b, own))
 ev("dem.set.close(),1"); time.sleep(2); shot('16-own-picture')
