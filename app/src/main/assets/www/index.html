@@ -61,7 +61,7 @@ header{max-width:1240px;margin:auto;padding:20px max(3vw,16px) 0}h1{font-size:32
 
 <div class="wrap">
 <style>
-.dev{width:100%;max-width:680px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--font:"M PLUS 1p";--title:"M PLUS 1p"}
+.dev{position:relative;width:100%;max-width:680px;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;--font:"M PLUS 1p";--title:"M PLUS 1p"}
 @media(min-width:861px){.dev{position:sticky;top:10px;max-width:clamp(420px,69vh,700px)}}
 .lid,.base{background:linear-gradient(165deg,#3b4047,#1c1f24 70%);padding:2.8%;box-shadow:0 18px 36px rgba(0,10,25,.28),inset 0 1.5px 0 rgba(255,255,255,.22)}
 .lid{border-radius:30px 30px 9px 9px}.base{border-radius:9px 9px 34px 34px;padding-inline:12.5%;padding-bottom:2%}
@@ -101,7 +101,7 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
 #out{position:absolute;inset:calc(var(--vt,32)*var(--u)) 0 auto;height:calc(12*var(--u));z-index:3;pointer-events:none}.dir.on~#out{pointer-events:auto}
 .turn{position:absolute;top:calc(112*var(--u));width:calc(46*var(--u));height:calc(46*var(--u));border-radius:50%;z-index:6}.turn svg{position:absolute;top:35%;width:calc(13*var(--u));height:30%}#next{right:calc(-21*var(--u))}#next svg{left:20%}#prev{left:calc(-21*var(--u))}#prev svg{right:20%}.turn[hidden]{display:none}
 .foot{left:calc(6*var(--u));right:calc(6*var(--u));bottom:calc(2*var(--u));height:calc(31*var(--u));gap:calc(8*var(--u));z-index:7}.foot button{height:100%;font-size:calc(13.5*var(--u)*var(--ts));font-weight:700}#opt{flex:1}#open{flex:1.75;color:var(--openT);display:flex;align-items:center;justify-content:center;gap:calc(8*var(--u))}
-.ink #opt{color:var(--open)}.st-flat #opt{color:var(--openT)}.wave #opt{color:var(--labT);font-size:calc(12*var(--u)*var(--ts))}.wave .foot{bottom:calc(-1.5*var(--u))}.st-flat .back{color:var(--panelT)}.shade .scr{text-shadow:0 1px calc(1.5*var(--u)) rgba(0,0,0,.4)}.shade #open,.shade .wifi{text-shadow:none}.st-glass #opt{color:var(--tabT)}.ink .foot button{font-family:var(--font)}.ink .foot{bottom:calc(1.5*var(--u))}
+.ink #opt{color:var(--open)}.st-flat #opt{color:var(--openT)}.wave #opt{color:var(--labT);font-size:calc(12*var(--u)*var(--ts))}.wave .foot{bottom:calc(-1.5*var(--u))}.st-flat .back{color:var(--foldT)}.dev:not(.st-glass) .sheet{color:var(--setT)}.shade .scr{text-shadow:0 1px calc(1.5*var(--u)) rgba(0,0,0,.4)}.shade #open,.shade .wifi{text-shadow:none}.st-glass #opt{color:var(--tabT)}.ink .foot button{font-family:var(--font)}.ink .foot{bottom:calc(1.5*var(--u))}
 .duo{display:grid;gap:calc(1.2*var(--u));width:calc(13*var(--u))}.duo i{display:block;height:calc(6.5*var(--u));border:calc(1.2*var(--u)) solid currentColor;border-radius:calc(1.5*var(--u))}.duo i+i{margin:0 calc(1.5*var(--u))}.duo.top i:first-child,.duo.bot i:last-child{background:currentColor}.duo.none{display:none}
 .duo.top,.duo.bot{position:static;aspect-ratio:auto;--u:inherit}
 .sheet{position:absolute;inset:0;z-index:8;display:grid;place-items:center;color:var(--panelT)}.sheet[hidden]{display:none}.sheet>div{width:calc(226*var(--u));padding:calc(9*var(--u));display:grid;gap:calc(5*var(--u));opacity:0;transition:opacity .14s}.sheet.on>div{opacity:1;transition-delay:.12s}
@@ -116,7 +116,7 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
 .wave.dm .label b{color:var(--tabT)}
 .pad{display:flex;justify-content:center;gap:5px;margin-top:3%;flex-wrap:wrap}.pad button{border:0;min-width:31px;height:32px;border-radius:16px;padding:0 8px;background:#2a2e34;color:#dfe3e8;font:700 13px/1 "M PLUS Rounded 1c",sans-serif;box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 2px 3px rgba(0,0,0,.4)}.pad button:active{transform:translateY(1px)}.pad .hm{background:#dfe3e8;color:#1c1f24;padding:0 12px}.pad span{width:3px}
 .out .pad .hm{animation:hm 1.6s 3 ease-in-out}@keyframes hm{50%{background:#7fe0ff}}
-.turn,.foot{transition:opacity .14s}.sheeton .turn{opacity:0}.sheeton .foot{opacity:.3}.sheeton #cap{opacity:0}
+.turn,.foot{transition:opacity .14s}.sheeton .turn{opacity:0}.sheeton .foot,.sheeton .quick,.sheeton #cap{opacity:0}
 [hidden]{display:none!important}
 .notb .stat{color:var(--wt)!important;text-shadow:0 0 calc(2.5*var(--u)) var(--wh)}.notb .stat svg,.notb .stat .bat{filter:drop-shadow(0 0 calc(1.5*var(--u)) var(--wh))}.notb .stat .wifi{background:var(--cur);color:var(--curT);text-shadow:none}
 .nohi .hint,.nonp .label{display:none}
@@ -190,6 +190,7 @@ button.hint::before{content:"";position:absolute;inset:calc(-9*var(--u)) calc(-6
 .oled.scr button.fo,.oled .scr #set button.fo,.oled .scr #all .al.fo,.oled .sheet button.fo,.oled #tsh button.fo,.oled #alk button.fo,.oled #none button:first-child,.oled #ck.fin #ckb,.oled #msb button[data-k=done]{background:none!important;color:var(--cur);box-shadow:inset 0 0 0 calc(1.6*var(--u)) var(--cur)}.oled .scr #set header button.fo{box-shadow:none}.oled .scr #set .swt.fo{box-shadow:0 0 0 calc(3*var(--u)) var(--setT)}.oled .row.fo .sw.on::after{background:#000}
 .oled .kb [aria-pressed=true]{color:var(--cur)!important}.oled #tryb{background:#000;box-shadow:inset 0 calc(1*var(--u)) 0 rgba(255,255,255,.2)}.oled #tryb button{background:none;box-shadow:inset 0 0 0 calc(1.1*var(--u)) rgba(255,255,255,.2)}.oled #tryb #tryk{background:none;color:var(--cur);box-shadow:inset 0 0 0 calc(1.6*var(--u)) var(--cur)}.oled .ft[aria-pressed=true]{background:none}.oled #tip>div{background:#000;color:var(--setT);box-shadow:inset 0 0 0 calc(1.1*var(--u)) rgba(255,255,255,.2)}.oled.pv #top{background:#000}.oled #tin{box-shadow:0 0 0 calc(2*var(--u)) rgba(255,255,255,.2)}.oled #pvs #pvb{box-shadow:0 0 0 calc(1.4*var(--u)) rgba(255,255,255,.2)}.oled #boot,.oled #ckt,.oled #fps,.oled #safeb{background:#000}
 .oled .sheeton .foot,.oled .sheeton .quick{opacity:0}
+.oled .al .nw{background:var(--cur)}
 .bki .al i{background:#000;box-shadow:none}.bki .al .hm,.bki .al .nw{box-shadow:0 0 0 calc(1.2*var(--u)) #000}.bki .al .hm{background:#2a2c31}.bki .app img{background:#000}
 .app-on,.app-on body{background:#000;height:100%;overflow:hidden}.app-on .wrap{display:block;max-width:none;padding:0;height:100%}
 .app-on .dev{position:absolute!important;inset:0;max-width:none!important;margin:0;width:auto}.app-on .lid,.app-on .base{all:unset;position:absolute}.app-on .hinge,.app-on .pad{display:none}.app-on .scr{border-radius:0;box-shadow:none;position:absolute}
