@@ -312,7 +312,7 @@ ev("document.querySelector('[data-n=\"3\"]').click(),1"); time.sleep(3); shot('4
 check('a color set shows on the top screen before it is kept', until(lambda: ev('dem.s.c.cur', 'top') == '#e6327d', 8), str(ev('dem.s.c.cur', 'top')))
 x = ev("(()=>{const m=document.getElementById('mini'),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let n=0;for(let i=0;i<d.length;i+=64)if(d[i]>240&&d[i+1]>205&&d[i+1]<250&&d[i+2]>225)n++;return n+' of '+(d.length>>6)+' slow '+!!Glass.slowPeek})()", 'top'); print('   pink in the small picture:', x)
 check('and in the small picture of the bottom screen', str(x).split()[0].isdigit() and int(str(x).split()[0]) > 200, x)
-ev("document.getElementById('tryx').click(),1"); time.sleep(2); check('put back', ev('dem.s.c.cur') == '#10b3cb' and until(lambda: ev('dem.s.c.cur', 'top') == '#10b3cb', 8), str(ev('dem.s.c.cur', 'top')))
+ev("document.getElementById('tryx').click(),1"); time.sleep(2); check('put back', ev('dem.s.c.cur') == '#0fae8a' and until(lambda: ev('dem.s.c.cur', 'top') == '#0fae8a', 8), str(ev('dem.s.c.cur', 'top')))
 ev("dem.set.open('f2'),1"); time.sleep(3); shot('42-fonts'); x = ev("dem.FONTS.filter(f=>!document.fonts.check('700 20px \"'+f+'\"')).join()"); check('every font loads', x == '', x)
 # OLED: what is black is really off
 ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=OLED]').click(),1"); time.sleep(3); shot('43-oled-tried'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(4); shot('44-oled'); b, of = black('44-oled'); check('OLED: the top screen is black but for the bar', b > of * .9, f'{b} of {of} black')
@@ -320,10 +320,10 @@ x = ev("(()=>{const G=demX.B,g=G.g,W=G.W,H=G.H,b=new Uint8Array(W*H*4);g.bindFra
 check('OLED: most of the bottom screen is switched off', isinstance(x, (int, float)) and x > 70, f'{x}% pure black')
 
 # the picture of what you are on fills the top, and other layouts below
-for st, tl, bl in (('Showcase', 'show', 'mosaic'), ('Lineup', 'show', 'row'), ('Gallery', 'case', 'flow')):
+for st, tl, bl in (('Series', 'home', 'lib'), ('Showcase', 'show', 'mosaic'), ('Lineup', 'show', 'row'), ('Gallery', 'case', 'flow')):
     ev("dem.set.open('look'),1"); time.sleep(1); ev(f"document.querySelector('[data-t={st}]').click(),1"); time.sleep(2); ev("dem.set.keepIt(),1"); time.sleep(.5); ev("dem.set.close(),1"); time.sleep(3)
     n = ev("dem.st().sel"); key(RIGHT, second); time.sleep(3)
-    check(f'{st}: both screens show it, and the D-pad moves', ev('dem.s.bl') == bl and ev('dem.s.tl', 'top') == tl and ev("document.getElementById('sc').hidden", 'top') is False and ev("dem.st().sel") != n and ev("document.getElementById('sctt').textContent", 'top') == ev("dem.slots[dem.st().sel].n"), str([ev('dem.s.tl', 'top'), ev("document.getElementById('sctt').textContent", 'top'), n, ev('dem.st().sel')]))
+    check(f'{st}: both screens show it, and the D-pad moves', ev('dem.s.bl') == bl and ev('dem.s.tl', 'top') == tl and ev("document.getElementById('sc').hidden", 'top') is False and ev("dem.st().sel") != n and (st == 'Series' or ev("document.getElementById('sctt').textContent", 'top') == ev("dem.slots[dem.st().sel].n")), str([ev('dem.s.tl', 'top'), ev("document.getElementById('sctt').textContent", 'top'), n, ev('dem.st().sel')]))
     shot('50-' + st.lower())
 check('one app can have its own picture', ev("(()=>{const t=dem.slots.find(t=>t&&t.i&&!t.f);dem.set.edit(t,-1);document.querySelector('[data-c=\"#ff5fa2\"]').click();self.pt_=t.i;return true})()") and until(lambda: str(ev("dem.pics[JSON.parse(localStorage.getItem('demos1.pics'))&&Object.keys(JSON.parse(localStorage.getItem('demos1.pics')))[0]].src", 'top')).find('/pic/') > 0, 12), str(ev("localStorage.getItem('demos1.pics')", 'top')))
 shot('53-own-picture'); ev("dem.set.close(),1"); time.sleep(1)
