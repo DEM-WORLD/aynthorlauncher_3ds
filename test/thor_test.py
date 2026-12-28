@@ -232,6 +232,12 @@ shot('05-app-on-top')
 s0 = state().get('sel')
 sizes = sh('wm size -d %d' % second)
 sh(f'input -d {second} tap 620 500'); time.sleep(1)
+# a slow emulator hands the buttons over late while Google's sign-in opens on top. Pressing before that makes Android call the menu stuck
+def has_buttons():
+    f = [l for l in sh('dumpsys window displays').splitlines() if 'mCurrentFocus' in l]
+    return any(PKG in l for l in f)
+check('the menu below gets the buttons', until(has_buttons, 45), '')
+time.sleep(2)
 key(RIGHT, second); key(DOWN, second)
 check('bottom screen is not frozen while an app is on top', until(lambda: state().get('sel') != s0, 10), f"{s0} -> {state().get('sel')}")
 # a second app, below
