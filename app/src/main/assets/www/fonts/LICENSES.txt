@@ -121,3 +121,5 @@ Barlow (Copyright 2017 The Barlow Project Authors) and Open Sans (Copyright 2020
 
 
 Numbers only, for the clocks: Barlow Condensed (Copyright 2017 The Barlow Project Authors), Shrikhand (Copyright 2015 Jonny Pinhorn), Abril Fatface (Copyright 2011 TypeTogether), Chango (Copyright 2011 Fontstage, with Reserved Font Name Chango), Bagel Fat One (Copyright 2022 The Bagel Fat Project Authors), Chicle (Copyright 2011 Angel Koziupa, sudtipos): SIL Open Font License 1.1, as above.
+
+Color schemes, in Settings, Colors. Only their color values are used: Nord (Arctic Ice Studio), Dracula (Dracula Theme), Gruvbox (Pavel Pertsev), Catppuccin and its Latte (Catppuccin Org), Rosé Pine, Everforest (sainnhe), Kanagawa (rebelot), Solarized (Ethan Schoonover) and SynthWave '84 (Robb Owen): MIT License. Tokyo Night (enkia, Folke Lemaitre): MIT and Apache License 2.0.
