@@ -564,7 +564,8 @@ final class Games {
         Bitmap z = k < 1 ? Bitmap.createScaledBitmap(m, Math.max(1, Math.round(m.getWidth() * k)), Math.max(1, Math.round(m.getHeight() * k)), true) : m;
         ByteArrayOutputStream w = new ByteArrayOutputStream();
         z.compress(android.os.Build.VERSION.SDK_INT >= 30 ? Bitmap.CompressFormat.WEBP_LOSSY : Bitmap.CompressFormat.WEBP, q, w);
-        File n = new File(to.getPath() + ".new");
+        // both screens can ask for the same picture at the same moment, so each writes its own copy
+        File n = File.createTempFile(to.getName(), ".new", to.getParentFile());
         Files.write(n.toPath(), w.toByteArray());
         Files.move(n.toPath(), to.toPath(), StandardCopyOption.REPLACE_EXISTING);
         return true;

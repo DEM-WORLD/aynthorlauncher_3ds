@@ -49,7 +49,9 @@ def whole(n):
         time.sleep(4)
         shot(n); shots.pop()
         b, of = black(n)
-    check(f'top screen is drawn edge to edge ({n})', b < of * .2, f'{b} of {of} black')
+    # an all-black style with nothing picked is meant to be black
+    dark = b >= of * .2 and str(ev("dem.s.t==='OLED'||dem.s.tl==='wall'&&parseInt(dem.s.c.bg.slice(1),16)<0x101010")) in ('True', 'true')
+    check(f'top screen is drawn edge to edge ({n})', b < of * .2 or dark, f'{b} of {of} black')
 
 
 def log():
@@ -328,6 +330,7 @@ for st, tl, bl in (('Series', 'home', 'lib'), ('Showcase', 'show', 'mosaic'), ('
 for c in ('plain', 'flip', 'dots', 'poster', 'melt', 'paper', 'dance'):
     ev(f"dem.put('ck','{c}');dem.put('tl','clock');1"); time.sleep(3); shot('54-clock-' + c)
     check(f'clock {c}: it shows the time and nothing else', ev("(()=>{const c=document.getElementById('sckc'),d=new Date(),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<x.length;i+=400)n+=x[i]>0;return n>200&&getComputedStyle(document.getElementById('stat')).display==='none'&&c.dataset.t.endsWith(':'+String(d.getMinutes()).padStart(2,'0'))})()", 'top') is True, str(ev("document.getElementById('sckc').dataset.t", 'top')))
+ev("dem.put('tl','disc');1"); time.sleep(1); ev("dem.press('right');1"); time.sleep(5); shot('54-disc'); check('the CD on the top screen', ev("dem.s.tl") == 'disc' and black('54-disc')[0] < black('54-disc')[1])
 ev("dem.put('tl','case');1"); time.sleep(2)
 check('one app can have its own picture', ev("(()=>{const t=dem.slots.find(t=>t&&t.i&&!t.f);dem.set.edit(t,-1);document.querySelector('[data-c=\"#ff5fa2\"]').click();self.pt_=t.i;return true})()") and until(lambda: str(ev("dem.pics[JSON.parse(localStorage.getItem('demos1.pics'))&&Object.keys(JSON.parse(localStorage.getItem('demos1.pics')))[0]].src", 'top')).find('/pic/') > 0, 12), str(ev("localStorage.getItem('demos1.pics')", 'top')))
 shot('53-own-picture'); ev("dem.set.close(),1"); time.sleep(1)
