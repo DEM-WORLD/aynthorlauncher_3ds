@@ -31,6 +31,8 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Series**: laid out like a modern game console. The top screen has your name, shortcuts, a row of tiles and four cards: browse your games, keep playing, music, and one that picks something for you. The bottom screen is a library with a tab for every folder. L and R change tabs.
 - **White and Black**, and Red, Blue, Yellow and Pink in Settings, Colors, follow the real 3DS menu closely: soft top bar with a blue signal and battery, a tray set into the page, thick corner brackets that move a little, and folders that show their first letter.
 - **Showcase, Lineup and Gallery**: three styles built around your games. The title screen or picture of the game you are on fills the top screen, with its logo and how long you played. Below are large tiles, one line, or covers standing in a row, and a dock with five apps. Settings, Layouts mixes them any way you like, also with every other style. Settings, Games gets title screens and logos from the free libretro collection and Switch banners from Nintendo's store, only when you ask for them.
+- **Your wallpaper behind the top layouts**: Settings, Layouts, Wallpaper behind it. For Showcase, Cover, Spinning CD, Shelf and Console home.
+- **40 color sets** in Settings, Colors: light, dark, bold, and well-known color schemes.
 - **Your own pictures**: hold an app, game or folder and choose Change picture. Give it another icon, a plain tile in a color, or a picture of its own for the top screen.
 - **Settings**: search, everything in sight on one page, a strip on the left to jump from anywhere to anywhere, and tabs inside the long pages
   so what belongs together sits together.
@@ -55,7 +57,8 @@ missing game covers when you press the button for them. Nothing else leaves the 
   and opens each game in the app you choose, like Peanuts Native or Eden for Switch. It only reads that folder.
 - **Folders in seven looks**, for all of them or one at a time. "Pictures inside" shows the covers of the games in it, and the console styles start with it.
 - **Pick a screen for each app** with **Y**. An app on one screen leaves the menu on the other.
-- **All apps with search, recent apps, music controls, files and a play log** along the top.
+- **Search over every app you have**: the magnifier, or the All apps tab in Series. It finds apps that are not on your home and hidden ones too, forgives a wrong letter, and above the list you can show only what is not on your home.
+- **Recent apps, music controls, files and a play log** along the top.
 - **Everything works from the controller.** Settings, Screens, Button guide lists it all.
 
 ## If something goes wrong
@@ -86,8 +89,9 @@ missing game covers when you press the button for them. Nothing else leaves the 
   no emulators. Covers come from the [libretro thumbnails](https://github.com/libretro-thumbnails/libretro-thumbnails) collection; titles are matched on the device. Icons of Switch games come from
   Nintendo's store pictures, found with the list of the [titledb](https://github.com/blawar/titledb) project. Pictures are only fetched
   when you press "Get missing covers".
-- Optimization (Settings, Fix it; the bolt on the bar; or Select) makes the launcher hold still: nothing moves or spins, no tilt
-  sensor, the monitor looks every five seconds. It turns on by itself while a game or an emulator is open.
+- Optimization (Settings, Fix it; the bolt on the bar; or Select) has two modes. **Smooth** keeps the movements that matter: the
+  cursor, changing pages, opening an app, a CD turning. **Fastest** lets nothing move at all. In both, nothing is drawn while you
+  rest, there is no tilt sensor and the monitor looks every five seconds. It turns on by itself while a game or an emulator is open.
 - Updates, DLC and the loose files inside an unpacked game are left out. For `.nsp` files without a title number in the name,
   DEM//OS reads the list of contents at the start of the file.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.

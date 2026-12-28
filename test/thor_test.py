@@ -310,7 +310,7 @@ check('and the app is back on top', ev("!!document.querySelector('#label b').get
 ev("dem.set.open('color'),1"); time.sleep(3); ev("document.querySelector('[data-n]').scrollIntoView(),1"); time.sleep(1); shot('40-palettes')
 x = ev("(()=>{const l=[...document.querySelectorAll('.th[data-n] i')];return l.length+' '+l.filter(i=>i.style.backgroundImage.length>400&&i.getBoundingClientRect().width>20&&i.getBoundingClientRect().height>15).length})()")
 check('the color sets are drawn', x == '8 8', x)
-ev("document.querySelector('[data-n=\"3\"]').click(),1"); time.sleep(3); shot('41-candy-tried')
+ev("document.querySelector('[data-n=\"1\"]').click(),1"); time.sleep(3); shot('41-candy-tried')
 check('a color set shows on the top screen before it is kept', until(lambda: ev('dem.s.c.cur', 'top') == '#e6327d', 8), str(ev('dem.s.c.cur', 'top')))
 x = ev("(()=>{const m=document.getElementById('mini'),d=m.getContext('2d').getImageData(0,0,m.width,m.height).data;let n=0;for(let i=0;i<d.length;i+=64)if(d[i]>240&&d[i+1]>205&&d[i+1]<250&&d[i+2]>225)n++;return n+' of '+(d.length>>6)+' slow '+!!Glass.slowPeek})()", 'top'); print('   pink in the small picture:', x)
 check('and in the small picture of the bottom screen', str(x).split()[0].isdigit() and int(str(x).split()[0]) > 200, x)
@@ -330,6 +330,12 @@ for st, tl, bl in (('Series', 'home', 'lib'), ('Showcase', 'show', 'mosaic'), ('
 for c in ('plain', 'flip', 'dots', 'poster', 'melt', 'paper', 'dance'):
     ev(f"dem.put('ck','{c}');dem.put('tl','clock');1"); time.sleep(3); shot('54-clock-' + c)
     check(f'clock {c}: it shows the time and nothing else', ev("(()=>{const c=document.getElementById('sckc'),d=new Date(),x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<x.length;i+=400)n+=x[i]>0;return n>200&&getComputedStyle(document.getElementById('stat')).display==='none'&&c.dataset.t.endsWith(':'+String(d.getMinutes()).padStart(2,'0'))})()", 'top') is True, str(ev("document.getElementById('sckc').dataset.t", 'top')))
+# the two modes of Optimization, the search over everything, and the wallpaper behind a layout
+ev("dem.put('opl','key');dem.optimize(true);1"); time.sleep(5); F0 = (ev('dem.frames'), ev('dem.frames', 'top')); time.sleep(5); F1 = (ev('dem.frames'), ev('dem.frames', 'top'))
+check('Smooth: nothing is drawn at rest', F1[0] - F0[0] < 4 and F1[1] - F0[1] < 4, f'{F0} {F1}')
+ev("dem.put('opl','max');dem.optimize(true);1"); time.sleep(4); check('Fastest is on in both windows', ev('dem.lean') == 2 and ev('dem.lean', 'top') == 2); ev("dem.optimize(false);dem.put('opl','key');1")
+ev("dem.AL.open(undefined,true);1"); time.sleep(2); ev("['c','h','r'].forEach(k=>dem.AL.type(k));1"); time.sleep(2); shot('55-search'); check('the search finds Chrome', ev("dem.AL.st().first") == 'Chrome', str(ev("JSON.stringify(dem.AL.st())"))); ev("dem.AL.close();1")
+ev("dem.put('tl','show');dem.put('tw',true);1"); time.sleep(4); shot('56-wallpaper-behind'); check('wallpaper behind Showcase', ev("!document.querySelector('#sc .pl.on')", 'top') is True); ev("dem.put('tw',false);1")
 ev("dem.put('tl','disc');1"); time.sleep(1); ev("dem.press('right');1"); time.sleep(5); shot('54-disc'); check('the CD on the top screen', ev("dem.s.tl") == 'disc' and black('54-disc')[0] < black('54-disc')[1])
 ev("dem.put('tl','case');1"); time.sleep(2)
 check('one app can have its own picture', ev("(()=>{const t=dem.slots.find(t=>t&&t.i&&!t.f);dem.set.edit(t,-1);document.querySelector('[data-c=\"#ff5fa2\"]').click();self.pt_=t.i;return true})()") and until(lambda: str(ev("dem.pics[JSON.parse(localStorage.getItem('demos1.pics'))&&Object.keys(JSON.parse(localStorage.getItem('demos1.pics')))[0]].src", 'top')).find('/pic/') > 0, 12), str(ev("localStorage.getItem('demos1.pics')", 'top')))
