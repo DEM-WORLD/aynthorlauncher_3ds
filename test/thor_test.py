@@ -499,6 +499,11 @@ check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
 ev("dem.boot()"); time.sleep(8); check('the start has its sound, without a touch before', 'dem' in str(ev("JSON.stringify(dem.bt.heard)")) and ev("Thor.busy()") in (True, False) and ev("document.getElementById('bootb').hidden") is True, str(ev("JSON.stringify([dem.bt.heard,dem.s.bsnd,Thor.busy(),dem.log.slice(-3)])")))
+# the dock, filled by hand, with a slanted backdrop
+ev("dem.s.dkb='slant';dem.put('dk',true)"); time.sleep(3); ev("dem.set.open('dock')"); time.sleep(3)
+for n in (1, 3): ev("document.querySelectorAll('.dkg button')[%d].click()" % n); time.sleep(1)
+x = ev("(()=>{const o=dem.s.dkl.split(' ').length,b=[...document.querySelectorAll('#dock button')],r=document.getElementById('dock').getBoundingClientRect(),t=document.getElementById('bot').getBoundingClientRect();return [o,b.length,b.filter(e=>e.firstChild.naturalWidth>0).length,r.left>=t.left&&r.right<=t.right].join()})()")
+ev("dem.set.close()"); time.sleep(3); shot('57-dock'); check('the dock holds seven, two of them picked, all with their icons', x == '2,7,7,true', str(x)); ev("dem.s.dkl='';dem.s.dkb='glass';dem.put('dk',false)"); time.sleep(2)
 # the new widgets, and the bars switched off
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>dem.addW(k)),1"); time.sleep(4); shot('24-new-widgets'); whole('24-new-widgets')
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>{const i=dem.slots.findIndex(t=>t&&t.w===k);dem.slots[i]=null});dem.reb();1")
