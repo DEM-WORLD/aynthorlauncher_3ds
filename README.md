@@ -93,7 +93,11 @@ missing game covers when you press the button for them. Nothing else leaves the 
   when you press "Get missing covers".
 - Optimization (Settings, Fix it; the bolt on the bar; or Select) has two modes. **Smooth** keeps the movements that matter: the
   cursor, changing pages, opening an app, a CD turning. **Fastest** lets nothing move at all. In both, nothing is drawn while you
-  rest, there is no tilt sensor and the monitor looks every five seconds. It turns on by itself while a game or an emulator is open.
+  rest, there is no tilt sensor and the monitor looks every five seconds. Everything is drawn a little smaller, and pictures you
+  no longer see are let go. It turns on by itself while a game or an emulator is open.
+- **Make room for games** (Settings, Fix it) is part of Optimization: it asks Android to close other apps waiting in the background,
+  at most every five minutes. It leaves out the emulators it knows, apps Android lists as games, the app playing music, the
+  keyboard, and what you opened from DEM//OS in the last half hour. Android decides what it really closes. You can switch it off.
 - Updates, DLC and the loose files inside an unpacked game are left out. For `.nsp` files without a title number in the name,
   DEM//OS reads the list of contents at the start of the file.
 - Weather data by [Open-Meteo.com](https://open-meteo.com/), CC BY 4.0.

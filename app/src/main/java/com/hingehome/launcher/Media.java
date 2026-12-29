@@ -96,6 +96,9 @@ final class Media {
         Hub.ui.postDelayed(later, 120);
     }
 
+    /** What is playing or was playing last, if this app may know. */
+    static MediaController now() { return now; }
+
     private static boolean playing(MediaController c) {
         PlaybackState s = c.getPlaybackState();
         return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_BUFFERING);

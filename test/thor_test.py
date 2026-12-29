@@ -499,6 +499,9 @@ check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
 ev("dem.boot()"); time.sleep(8); check('the start has its sound, without a touch before', 'dem' in str(ev("JSON.stringify(dem.bt.heard)")) and ev("Thor.busy()") in (True, False) and ev("document.getElementById('bootb').hidden") is True, str(ev("JSON.stringify([dem.bt.heard,dem.s.bsnd,Thor.busy(),dem.log.slice(-3)])")))
+# Optimization makes room in memory, and says how much is free
+x = ev("dem.optimize(true)"); r = until(lambda: 'free' in str(ev("JSON.stringify(dem.room||0)")), 25); print('   room:', ev("JSON.stringify(dem.room)"), ev("JSON.stringify(dem.power())"))
+check('Optimization makes room for games', r and 'total' in str(ev("JSON.stringify(dem.power())")), str(ev("JSON.stringify(dem.room)"))); check('the menu is still there after that', 'BottomActivity' in resumed().get(second, '')); ev("dem.optimize(false)"); time.sleep(3)
 # the dock, filled by hand, with a slanted backdrop
 ev("dem.s.dkb='slant';dem.put('dk',true)"); time.sleep(3); ev("dem.set.open('dock')"); time.sleep(3)
 for n in (1, 3): ev("document.querySelectorAll('.dkg button')[%d].click()" % n); time.sleep(1)
