@@ -396,8 +396,8 @@ function ckRun(){const key=[s.ck,s.h24,dark,s.f2,top_.clientWidth].join();if(CK_
 const ckRun2=()=>{clearTimeout(CK_.t);CK_.due=0;CK_.t=setTimeout(ckRun,2000)};
 const ckPic=k=>cvs(256,144,x=>{const S=.64;x.scale(S,S);const d=new Date(2026,0,1,10,8,37);try{FACES[k](x,d,true,S,1);x.setTransform(S,0,0,S,0,0);if(k==='plain'){x.fillStyle=mix(s.c.bg,'#000000',.1);x.fillRect(0,0,400,225)}FACES[k](x,d,false,S,1)}catch(e){}});
 
-// ---------- the start: a poster that builds itself out of flat signs on one grid, on both screens, and is cut away cell by cell. Two and a half seconds, and any button or touch skips it
-const BT={on:0,raf:0},BC={l:'#c6ff00',k:'#0c0c0d',p:'#f2f0e8',b:'#3d2bff',r:'#ff4b1f'};
+// ---------- the start: a poster that builds itself out of flat signs on one grid, on both screens, and is cut away cell by cell. DEM's own cut of it: the ground is there at once, one sign starts, and the others join in. Three seconds, and any button or touch skips it
+const BT={on:0,raf:0},BC={l:'#c6ff00',k:'#0c0c0d',p:'#f2f0e8',b:'#3d2bff',r:'#ff1f9b'};
 // the signs: simple shapes in a field of 1, drawn in one color
 const BG=[
  (x,r)=>{r(0,0,.5);x.beginPath();x.arc(.5,.5,.36,0,7);x.arc(.5,.5,.15,0,Math.PI*2,true);x.fill()},
@@ -414,35 +414,35 @@ const bSign=(x,i,X,Y,z,c)=>{x.save();x.translate(X,Y);x.scale(z,z);x.fillStyle=c
 // bars like on a package, as wide as asked for
 const bBars=(x,X,Y,w,h,k,c)=>{x.fillStyle=c;let a=0,i=k;while(a<w){const v=[1.2,2.4,.8,3.4,1.6][(i*7+k)%5],g=[1,1.8,2.6][(i*5+k)%3];if(a+v<=w)x.fillRect(X+a,Y,v,h);a+=v+g;i++}};
 const bCross=(x,X,Y,c)=>{x.fillStyle=c;x.fillRect(X-4,Y-.4,8,.8);x.fillRect(X-.4,Y-4,.8,8)};
+// which sign stands in which field, from when, in pictures of 24 a second: [from, sign, ground, 1 = there at once]. Grounds: o only a line, k filled, b and r in color. The last number is when the field makes room
+const BSEQ={'0,0':[[28,8,'o',1],30],'1,0':[[28,1,'k',1],32],'2,0':[[22,0,'k',1],[24,4,'o'],33],'3,0':[[22,3,'o',1],[26,7,'o'],34],'4,0':[[19,6,'o',1],[22,0,'k'],34],
+ '0,1':[[19,9,'o',1],[24,3,'k'],31],'1,1':[[12,8,'o',1],[16,2,'k'],[23,6,'o'],29],'2,1':[[0,1,'k'],[6,5,'o'],[12,9,'o'],[21,1,'k',1],[26,5,'o'],33],'3,1':[[12,4,'o',1],[13,8,'o'],[20,2,'k'],31],'4,1':[[16,7,'o',1],[18,1,'b'],[24,5,'o'],34],
+ '0,2':[[16,0,'o',1],[20,4,'k'],[26,8,'o'],30],'1,2':[[19,7,'o',1],[22,1,'o'],32],'2,2':[[19,0,'o',1],[24,4,'r'],33],'3,2':[[27,7,'o',1],33],'4,2':[[27,0,'o',1],33]};
 const bOut=v=>1-Math.pow(1-cl(v),4);
 // one picture of the poster. top: the wide screen with the name. Otherwise the lower one, with the two strokes
 function bootPic(x,W,H,t,top,n){const L=top?BC.l:BC.k,I=top?BC.k:BC.l,C=25,cols=Math.ceil(W/C),rows=Math.ceil(H/C),T=(s_,X,Y,z,c,al='left',f='"Archivo"',w=700)=>{x.font=`${w} ${z}px ${f},"M PLUS 1p",sans-serif`;if('letterSpacing'in x)x.letterSpacing='0px';x.textAlign=al;x.textBaseline='alphabetic';x.fillStyle=c;x.fillText(s_,X,Y)};
- x.clearRect(0,0,W,H);x.fillStyle=BC.k;x.fillRect(0,0,W,H);
- // 1. the ground is laid in cells, from one corner to the other
- for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const at_=(i+(top?j:rows-j))*13+(hash(i+'.'+j)%5)*9,a=t-at_;if(a<0)continue;x.fillStyle=a<55?(top?BC.p:BC.l):L;x.fillRect(i*C-.1,j*C-.1,C+.2,C+.2)}
- // 2. the signs: each field turns over two or three times, then makes room
- const M=top?75:80,mc=top?5:4,mr=3,mx=(W-mc*M)/2,my=(H-mr*M)/2;
- for(let i=0;i<mc;i++)for(let j=0;j<mr;j++){const s0=250+((i*2+j*3)%7)*34,e0=1010+i*46,a=t-s0;if(a<0||t>=e0)continue;const k=Math.min(2,Math.floor(a/210)),q_=(i*3+j*5+k*4+(top?0:3)),inv=(i+j+k)%3===0,f=inv?(q_%4===1&&k<2?BC.b:q_%7===2?BC.r:I):null,z=bOut((a-k*210)/150),X=mx+i*M,Y=my+j*M,g=2;x.save();x.beginPath();x.rect(X+g,Y+g,M-g*2,(M-g*2)*z);x.clip();x.fillStyle=f||L;x.fillRect(X,Y,M,M);bSign(x,q_,X+M*.12,Y+M*.12+(1-z)*M*.2,M*.76,f?(f===I?L:BC.p):I);x.restore();if(!f){x.strokeStyle=I;x.lineWidth=.9;x.strokeRect(X+g,Y+g,M-g*2,M-g*2)}}
+ x.clearRect(0,0,W,H);x.fillStyle=L;x.fillRect(0,0,W,H);
+ // 1. the signs. The lower screen plays the same, seen in a mirror and with other signs
+ const M=top?75:80,mc=top?5:4,mr=3,mx=(W-mc*M)/2,my=(H-mr*M)/2,fr=t*.024+.35;
+ for(let i=0;i<mc;i++)for(let j=0;j<mr;j++){const q_=BSEQ[top?i+','+j:(4-i)+','+(2-j)],e0=q_[q_.length-1];if(fr>=e0)continue;let n_=null;for(const e of q_)if(e.length&&fr>=e[0])n_=e;if(!n_)continue;const[a,g0,b,at_]=n_,f=b==='o'?null:b==='k'?I:BC[b],z=at_?1:bOut((fr-a)/3.6),X=mx+i*M,Y=my+j*M,g=2;x.save();x.beginPath();x.rect(X+g,Y+g,M-g*2,(M-g*2)*z);x.clip();x.fillStyle=f||L;x.fillRect(X,Y,M,M);bSign(x,g0+(top?0:3),X+M*.12,Y+M*.12+(1-z)*M*.2,M*.76,f?(f===I?L:BC.p):I);x.restore();if(!f){x.strokeStyle=I;x.lineWidth=.9;x.strokeRect(X+g,Y+g,M-g*2,M-g*2)}}
  if(top){
-  // 3. the name comes up out of its line, letter by letter
-  const N='DEM//OS',F='"Dela Gothic One"';x.font=`400 100px ${F},sans-serif`;const ws=[...N].map(c=>x.measureText(c).width),z=(W-44)/ws.reduce((a,b)=>a+b,0)*100,by=42+z*.86;let X=22;[...N].forEach((c,i)=>{const w=ws[i]*z/100,p=bOut((t-1080-i*42)/300),sl=c==='/';if(p>0){x.save();x.beginPath();x.rect(X-2,by-z*.92,w+4,z*1.06);x.clip();T(c,X,by+(sl?(i===3?-1:1):1)*(1-p)*z*1.05,z,sl?BC.b:BC.k,'left',F,400);x.restore()}X+=w});
+  // 2. the name comes up out of its line, letter by letter
+  const N='DEM//OS',F='"Dela Gothic One"';x.font=`400 100px ${F},sans-serif`;const ws=[...N].map(c=>x.measureText(c).width),z=(W-44)/ws.reduce((a,b)=>a+b,0)*100,by=42+z*.86;let X=22;[...N].forEach((c,i)=>{const w=ws[i]*z/100,p=bOut((t-1235-i*50)/360),sl=c==='/';if(p>0){x.save();x.beginPath();x.rect(X-2,by-z*.92,w+4,z*1.06);x.clip();T(c,X,by+(sl?(i===3?-1:1):1)*(1-p)*z*1.05,z,sl?BC.b:BC.k,'left',F,400);x.restore()}X+=w});
   // and under it five fields, as wide as the name
-  const fw=(W-44-4*5)/5,fy=by+z*.13,fh=H-54-fy;for(let i=0;i<5;i++){const k=t>1640+i*50?1:0,p=bOut((t-1200-i*45-k*(440+i*5))/240);if(p<=0&&!k)continue;const f=[[BC.k,BC.l],[null,BC.k],[BC.b,BC.p],[BC.k,BC.l],[BC.r,BC.p]],q_=f[(i+k*2)%5],X=22+i*(fw+5);const pn=(e,s_,h)=>{x.save();x.beginPath();x.rect(X,fy,fw,h);x.clip();x.fillStyle=e[0]||BC.l;x.fillRect(X,fy,fw,fh);bSign(x,s_,X+(fw-fh*.82)/2,fy+fh*.09,fh*.82,e[1]);if(!e[0]){x.strokeStyle=BC.k;x.lineWidth=1.2;x.strokeRect(X+.6,fy+.6,fw-1.2,fh-1.2)}x.restore()};if(k)pn(f[i],[0,2,1,7,4][i],fh);pn(q_,[0,2,1,7,4,3,5,9,6,8][i+k*5],fh*cl(p))}
-  const a=bOut((t-1240)/300);if(a>0){x.fillStyle=BC.k;x.fillRect(22,34,(W-44)*a,1.2);x.fillRect(22,H-47,(W-44)*a,1.2);x.save();x.beginPath();x.rect(0,0,22+(W-44)*a,H);x.clip();T('FOR THE AYN THOR',22,27,8.4,BC.k);T('TOP',W-22,27,8.4,BC.k,'right');bBars(x,22,H-39,96,19,3,BC.k);for(let i=0;i<8;i++){const X=W-22-(8-i)*24,on=i===2||i===5;if(on){x.fillStyle=i===2?BC.r:BC.k;x.fillRect(X+3,H-40,21,21)}bSign(x,[4,2,1,3,7,0,9,6][i],X+4.500,H-38.500,18,i===2?BC.p:on?BC.l:BC.k)}x.restore()}
+  const fw=(W-44-4*5)/5,fy=by+z*.13,fh=H-54-fy;for(let i=0;i<5;i++){const k=t>[1740,1830,1880,1940,2030][i]?1:0,p=bOut((t-(k?[1740,1830,1880,1940,2030]:[1345,1389,1470,1520,1578])[i])/320);if(p<=0&&!k)continue;const f=[[BC.k,BC.l],[null,BC.k],[BC.b,BC.p],[BC.k,BC.l],[BC.r,BC.p]],q_=f[(i+k*2)%5],X=22+i*(fw+5);const pn=(e,s_,h)=>{x.save();x.beginPath();x.rect(X,fy,fw,h);x.clip();x.fillStyle=e[0]||BC.l;x.fillRect(X,fy,fw,fh);bSign(x,s_,X+(fw-fh*.82)/2,fy+fh*.09,fh*.82,e[1]);if(!e[0]){x.strokeStyle=BC.k;x.lineWidth=1.2;x.strokeRect(X+.6,fy+.6,fw-1.2,fh-1.2)}x.restore()};if(k)pn(f[i],[0,2,1,7,4][i],fh);pn(q_,[0,2,1,7,4,3,5,9,6,8][i+k*5],fh*cl(p))}
+  const a=bOut((t-1385)/380);if(a>0){x.fillStyle=BC.k;x.fillRect(22,34,(W-44)*a,1.2);x.fillRect(22,H-47,(W-44)*a,1.2);x.save();x.beginPath();x.rect(0,0,22+(W-44)*a,H);x.clip();bBars(x,22,H-39,96,19,3,BC.k);for(let i=0;i<8;i++){const X=W-22-(8-i)*24,on=i===2||i===5;if(on){x.fillStyle=i===2?BC.r:BC.k;x.fillRect(X+3,H-40,21,21)}bSign(x,[4,2,1,3,7,0,9,6][i],X+4.500,H-38.500,18,i===2?BC.p:on?BC.l:BC.k)}x.restore()}
  }else{
-  // 3. the two strokes, larger than the screen, and how many apps are ready
-  const p=bOut((t-1060)/380);if(p>0)for(const i of[0,1]){const d=(i?-1:1)*(1-p)*H*1.2,w=74,sk=H*.42,X=W*.3+i*104;x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.fillStyle=i?BC.l:BC.b;x.beginPath();x.moveTo(X-sk*.5,H+d+2);x.lineTo(X+sk*.5,d-2);x.lineTo(X+sk*.5+w,d-2);x.lineTo(X-sk*.5+w,H+d+2);x.fill();x.restore()}
-  const a=bOut((t-1260)/300);if(a>0){x.save();x.beginPath();x.rect(0,0,W*a,H);x.clip();const v=String(Math.round(n*bOut((t-1260)/620))).padStart(3,'0');T(v,20,64,54,BC.p,'left','"Dela Gothic One"',400);T(n===1?'APP READY':'APPS READY',21,79,8.4,BC.p);T('BOTTOM',W-20,H-21,8.4,BC.p,'right');bBars(x,20,H-40,78,19,8,BC.p);x.restore();for(const[i,X,Y]of[[2,W-46,20],[4,W-46,50]])bSign(x,i,X,Y,26*Math.min(1,a+.001),BC.p)}
+  // 2. the two strokes, larger than the screen, and how many apps are ready
+  const p=bOut((t-1240)/420);if(p>0)for(const i of[0,1]){const d=(i?-1:1)*(1-p)*H*1.2,w=74,sk=H*.42,X=W*.3+i*104;x.save();x.beginPath();x.rect(0,0,W,H);x.clip();x.fillStyle=i?BC.l:BC.b;x.beginPath();x.moveTo(X-sk*.5,H+d+2);x.lineTo(X+sk*.5,d-2);x.lineTo(X+sk*.5+w,d-2);x.lineTo(X-sk*.5+w,H+d+2);x.fill();x.restore()}
+  const a=bOut((t-1400)/360);if(a>0){x.save();x.beginPath();x.rect(0,0,W*a,H);x.clip();const v=String(Math.round(n*bOut((t-1400)/700))).padStart(3,'0');T(v,20,64,54,BC.p,'left','"Dela Gothic One"',400);T(n===1?'APP READY':'APPS READY',21,79,8.4,BC.p);bBars(x,20,H-40,78,19,8,BC.p);x.restore();for(const[i,X,Y]of[[2,W-46,20],[4,W-46,50]])bSign(x,i,X,Y,26*Math.min(1,a+.001),BC.p)}
  }
- // the marks a printer cuts by
- if(t>620)for(const[X,Y]of[[11,11],[W-11,11],[11,H-11],[W-11,H-11]])bCross(x,X,Y,top?BC.k:BC.p);
- // 4. cut away along the slope of the strokes: the menu is behind it
- if(t>2060)for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=t-2060-(i+(top?rows-j:rows-j))*13-(hash(j+'.'+i)%4)*10;if(a<0)continue;if(a<70){x.fillStyle=hash(i+'/'+j)%5?BC.l:BC.p;x.fillRect(i*C-.1,j*C-.1,C+.2,C+.2)}else x.clearRect(i*C-.2,j*C-.2,C+.4,C+.4)}}
+ // 3. cut away along the slope of the strokes: the menu is behind it
+ if(t>2530)for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){const a=t-2530-(i+rows-j)*10.5-(hash(j+'.'+i)%4)*10;if(a<0)continue;if(a<70){x.fillStyle=hash(i+'/'+j)%5?BC.l:BC.p;x.fillRect(i*C-.1,j*C-.1,C+.2,C+.2)}else x.clearRect(i*C-.2,j*C-.2,C+.4,C+.4)}}
 function bootRun(){const E=$('boot'),C=$('bootb'),t0=performance.now(),n=Object.values(APPS).filter(a=>!a.g).length,c_=[[E,1],[C,0]].map(([e,top])=>{const c=e.querySelector('canvas');return{e,c,top}});
  E.className='run';E.hidden=C.hidden=false;BT.on=1;BT.last=-1;for(const f of['400 40px "Dela Gothic One"','700 10px "Archivo"'])try{document.fonts.load(f,'DEM/OS0123')}catch(e){}
  const end=()=>{if(!BT.on)return;BT.on=0;cancelAnimationFrame(BT.raf);E.hidden=C.hidden=true;E.className='';for(const o of c_)o.c.width=o.c.height=1;removeEventListener('pointerdown',end,true);removeEventListener('keydown',end,true)};BT.end=end;
  addEventListener('pointerdown',end,true);addEventListener('keydown',end,true);
- const step=now=>{const t=self.btHold!==undefined?self.btHold:now-t0;if(t>2640)return end();for(const{e,c,top}of c_){const w=e.clientWidth,h=e.clientHeight;if(!w||!h)continue;const u=w/(top?400:320),k=Math.min(1.5,devicePixelRatio||1),pw=Math.round(w*k),ph=Math.round(h*k);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}const x=c.getContext('2d');x.setTransform(u*k,0,0,u*k,0,0);bootPic(x,w/u,h/u,t,top,n)}BT.raf=requestAnimationFrame(step)};BT.raf=requestAnimationFrame(step);setTimeout(()=>self.btHold===undefined&&end(),3300)}
+ const step=now=>{const t=self.btHold!==undefined?self.btHold:now-t0;if(t>2940)return end();for(const{e,c,top}of c_){const w=e.clientWidth,h=e.clientHeight;if(!w||!h)continue;const u=w/(top?400:320),k=Math.min(1.5,devicePixelRatio||1),pw=Math.round(w*k),ph=Math.round(h*k);if(c.width!==pw||c.height!==ph){c.width=pw;c.height=ph}const x=c.getContext('2d');x.setTransform(u*k,0,0,u*k,0,0);bootPic(x,w/u,h/u,t,top,n)}BT.raf=requestAnimationFrame(step)};BT.raf=requestAnimationFrame(step);setTimeout(()=>self.btHold===undefined&&end(),3700)}
 
 let slots=pad([],24),dir=null,sel=0,dsel=0,q=-1,lastDir=null;           // q: which button of the top row, or -1 when in the icons
 let mver=0,sver=0,dry=false;                                             // dry: a check-up is trying things out, so nothing is saved

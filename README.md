@@ -36,7 +36,7 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - **Your own pictures**: hold an app, game or folder and choose Change picture. Give it another icon, a plain tile in a color, or a picture of its own for the top screen.
 - **Settings**: search, everything in sight on one page, a strip on the left to jump from anywhere to anywhere, and tabs inside the long pages
   so what belongs together sits together.
-- **Start**: flat signs build a poster of DEM//OS on both screens, then it is cut away in squares. Any button or touch skips it. Settings, Motion turns it off.
+- **Start**: one sign starts, others join in, and they build a poster of DEM//OS on both screens. Then it is cut away in squares. Any button or touch skips it. Settings, Motion turns it off.
 - **OLED**: Settings, Style, OLED. As much of both screens as possible is pure black, where an OLED screen is switched off. App icons
   lose their background, and widgets, folders and menus turn black too. Icons, Icon colors has it for any style, or in one color.
 - **Fonts for every style**: 34 to choose from in Settings, Text and sound, each shown in its own letters. Load up to 12 of your own;
