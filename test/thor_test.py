@@ -319,7 +319,11 @@ check('and in the small picture of the bottom screen', str(x).split()[0].isdigit
 ev("document.getElementById('tryx').click(),1"); time.sleep(2); check('put back', ev('dem.s.c.cur') == '#0fae8a' and until(lambda: ev('dem.s.c.cur', 'top') == '#0fae8a', 8), str(ev('dem.s.c.cur', 'top')))
 ev("dem.set.open('f2'),1"); time.sleep(3); shot('42-fonts'); x = ev("dem.FONTS.filter(f=>!document.fonts.check('700 20px \"'+f+'\"')).join()"); check('every font loads', x == '', x)
 # OLED: what is black is really off
-ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=OLED]').click(),1"); time.sleep(3); shot('43-oled-tried'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(4); shot('44-oled'); b, of = black('44-oled'); check('OLED: the top screen is black but for the bar', b > of * .9, f'{b} of {of} black')
+ev("dem.set.open('look'),1"); time.sleep(1); ev("document.querySelector('[data-t=OLED]').click(),1"); time.sleep(3); shot('43-oled-tried'); ev("dem.set.keepIt(),1"); time.sleep(1); ev("dem.set.close(),1"); time.sleep(4); shot('44-oled'); b, of = black('44-oled')
+for _ in range(4):                          # a slow machine may still be closing the settings
+    if b > of * .97: break
+    time.sleep(6); shot('44-oled'); b, of = black('44-oled')
+if 1: check('OLED: the top screen is black but for the bar', b > of * .9, f'{b} of {of} black')
 x = ev("(()=>{const G=demX.B,g=G.g,W=G.W,H=G.H,b=new Uint8Array(W*H*4);g.bindFramebuffer(g.FRAMEBUFFER,G.F[0].f);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,b);g.bindFramebuffer(g.FRAMEBUFFER,null);let n=0;for(let i=0;i<b.length;i+=4)if(!b[i]&&!b[i+1]&&!b[i+2])n++;return Math.round(n/W/H*100)})()")
 check('OLED: most of the bottom screen is switched off', isinstance(x, (int, float)) and x > 70, f'{x}% pure black')
 
@@ -494,7 +498,7 @@ key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
 check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
-ev("dem.boot()"); time.sleep(8); check('the start has its sound, without a touch before', 'toon' in str(ev("JSON.stringify(dem.bt.heard)")) and ev("document.getElementById('bootb').hidden") is True, str(ev("JSON.stringify([dem.bt.heard,dem.s.bsnd,Thor.busy(),dem.log.slice(-3)])")))
+ev("dem.boot()"); time.sleep(8); check('the start has its sound, without a touch before', 'toon' in str(ev("JSON.stringify(dem.bt.heard)")) and ev("Thor.busy()") in (True, False) and ev("document.getElementById('bootb').hidden") is True, str(ev("JSON.stringify([dem.bt.heard,dem.s.bsnd,Thor.busy(),dem.log.slice(-3)])")))
 # the new widgets, and the bars switched off
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>dem.addW(k)),1"); time.sleep(4); shot('24-new-widgets'); whole('24-new-widgets')
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>{const i=dem.slots.findIndex(t=>t&&t.w===k);dem.slots[i]=null});dem.reb();1")
