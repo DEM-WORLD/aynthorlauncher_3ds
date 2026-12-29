@@ -497,6 +497,8 @@ ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.cl
 # the new widgets, and the bars switched off
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>dem.addW(k)),1"); time.sleep(4); shot('24-new-widgets'); whole('24-new-widgets')
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>{const i=dem.slots.findIndex(t=>t&&t.w===k);dem.slots[i]=null});dem.reb();1")
+# the random presses before can have picked 'only the wallpaper', which takes the time off on purpose
+ev("for(const k of ['iC','iD','iB','iP','big','np'])dem.s[k]=true;dem.put('iW',true)"); time.sleep(2)
 ev("for(const k of ['tbg','bb','fb','rb','gr','sz','qk','hi'])dem.s[k]=false;dem.put('bt',true)"); time.sleep(3); shot('25-bars-off'); whole('25-bars-off')
 check('the time stays on both screens without the bars', ev("getComputedStyle(document.getElementById('clock')).display!='none'&&document.getElementById('clock').textContent.length>3", 'top') is True and ev("document.getElementById('tmc').offsetWidth>0") is True)
 ev("for(const k of ['tbg','bb','fb','rb','gr','sz','qk','hi'])dem.s[k]=true;dem.put('bt',false)"); time.sleep(2)
