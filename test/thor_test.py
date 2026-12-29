@@ -494,6 +494,7 @@ key(A, second); r = until(lambda: PKG not in resumed().get(0, PKG), 20)
 check('a link opens a browser on top', r, str(resumed().get(0)))
 key(HOME); key(HOME, second); time.sleep(3); ev("dem.set.close()")
 ev("dem.set.open('widgets')"); time.sleep(4); shot('16-gallery'); ev("dem.set.close()")
+ev("dem.boot()"); time.sleep(8); check('the start has its sound, without a touch before', 'pulse' in str(ev("JSON.stringify(dem.bt.heard)")) and ev("document.getElementById('bootb').hidden") is True, str(ev("JSON.stringify([dem.bt.heard,dem.s.bsnd,Thor.busy(),dem.log.slice(-3)])")))
 # the new widgets, and the bars switched off
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>dem.addW(k)),1"); time.sleep(4); shot('24-new-widgets'); whole('24-new-widgets')
 ev("['cal','count','timer','todo','world','most','dice','disk'].forEach(k=>{const i=dem.slots.findIndex(t=>t&&t.w===k);dem.slots[i]=null});dem.reb();1")

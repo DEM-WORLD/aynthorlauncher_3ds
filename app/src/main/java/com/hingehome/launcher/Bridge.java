@@ -118,6 +118,12 @@ final class Bridge {
         return s;
     }
 
+    /** Is anything playing right now? The start sound stays quiet then. */
+    @JavascriptInterface
+    public boolean busy() {
+        try { return Hub.app.getSystemService(android.media.AudioManager.class).isMusicActive(); } catch (Exception e) { return false; }
+    }
+
     @JavascriptInterface
     public String version() {
         try { return Hub.app.getPackageManager().getPackageInfo(Hub.app.getPackageName(), 0).versionName; } catch (PackageManager.NameNotFoundException e) { return ""; }
