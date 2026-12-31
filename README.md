@@ -78,6 +78,13 @@ missing game covers when you press the button for them. Nothing else leaves the 
 - The menu is drawn by the files in `app/src/main/assets/www`, one page per screen. The bottom
   page runs the menu and the top page follows it.
 - Pushing to `main` builds a signed APK and publishes a release.
+- **Signing**: the key is not in this repo. It is the secret `SIGNING_KEY`, and only the step that signs a release sees it. Without it,
+  nothing is released. Versions up to 2.2.21 were signed with an older key that was public. Newer ones follow it, so updates just work,
+  but an app signed with the old key cannot replace them.
+- **Is it real?** Only take DEM//OS from the releases page of this repo. The certificate of versions after 2.2.21 has this SHA-256:
+  `d023c18b3ae66d977d166cec4adcea53222b45e43cfae71c69eeb4d80995ffaa`
+- **Safety**: the menu can only load its own files. It opens no other pages than the links it shows, and the app itself only talks to the
+  weather service and, when you ask for covers, to the two places they come from, always over HTTPS.
 - Pushing to `thor-test` runs the app on an Android 13 emulator with a second, Thor-sized screen
   (`test/thor_test.py`).
 

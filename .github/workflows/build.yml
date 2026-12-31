@@ -1,42 +1,64 @@
 name: Build APK
 
+# main is the only branch that becomes a release.
 on:
   push:
-    branches: [ main, master, beta ]
-  workflow_dispatch:
+    branches: [ main ]
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
+  # Builds without any key and without the right to change anything here.
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          gradle-version: 8.11.1
-
+          gradle-version: 9.9.4
       - name: Build the APK
         env:
           BUILD_NUMBER: ${{ github.run_number }}
         run: gradle :app:assembleRelease --stacktrace
-
-      - name: Name the APK
-        run: cp app/build/outputs/apk/release/app-release.apk DEM-OS-2.2.${{ github.run_number }}.apk
-
-      - name: Publish a release for Obtainium
-        uses: softprops/action-gh-release@v2
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          tag_name: v2.2.${{ github.run_number }}
-          name: DEM//OS 2.2.${{ github.run_number }}${{ github.ref_name == 'beta' && ' (test build)' || '' }}
-          prerelease: ${{ github.ref_name == 'beta' }}
-          make_latest: ${{ github.ref_name != 'beta' }}
-          target_commitish: ${{ github.sha }}
-          files: DEM-OS-2.2.${{ github.run_number }}.apk
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  # Signs and releases. Nothing but GitHub's and Android's own tools runs where the key is.
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+      - name: Sign
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          NAME: DEM-OS-2.2.${{ github.run_number }}.apk
+        run: signing/sign.sh app-release-unsigned.apk "$NAME"
+      - name: Publish a release for Obtainium
+        env:
+          GH_TOKEN: ${{ github.token }}
+          N: 2.2.${{ github.run_number }}
+        run: gh release create "v$N" "DEM-OS-$N.apk" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "DEM//OS $N" --notes "" --latest

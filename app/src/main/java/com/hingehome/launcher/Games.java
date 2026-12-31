@@ -688,6 +688,7 @@ final class Games {
         HttpURLConnection c = null;
         try {
             c = (HttpURLConnection) new URL(home.startsWith("https:") ? home + name + ".jpg" : "https://raw.githubusercontent.com/libretro-thumbnails/" + home + "/" + kind + "/" + enc(name) + ".png").openConnection();
+            if (!"https".equals(c.getURL().getProtocol()) || !(c.getURL().getHost().equals("raw.githubusercontent.com") || c.getURL().getHost().equals("img-eshop.cdn.nintendo.net"))) throw new SecurityException("not a place covers come from");
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             c.setInstanceFollowRedirects(false);
