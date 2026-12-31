@@ -246,9 +246,13 @@ final class Bridge {
         Files_.pruneLive(keep);
     }
 
+    /** The only pages the menu may open: DEM's own, and the ones it thanks. */
+    private static final java.util.Set<String> LINKS = new java.util.HashSet<>(java.util.Arrays.asList("dem-world.github.io", "www.instagram.com", "ko-fi.com", "open-meteo.com", "github.com"));
+
     @JavascriptInterface
     public boolean link(String url) {
-        return url.startsWith("https://") && onUi(() -> go(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)), false);
+        Uri to = Uri.parse(url);
+        return "https".equals(to.getScheme()) && LINKS.contains(to.getHost()) && onUi(() -> go(new Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)), false);
     }
 
     // ---- the check-up

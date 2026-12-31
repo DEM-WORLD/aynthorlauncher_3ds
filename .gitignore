@@ -7,3 +7,11 @@ local.properties
 
 results/
 __pycache__/
+
+# keys never belong in here
+*.keystore
+*.jks
+*.p12
+*.pem
+*.key
+secret*.txt

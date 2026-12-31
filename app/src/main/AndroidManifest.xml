@@ -35,7 +35,8 @@
         android:label="@string/app_name"
         android:largeHeap="true"
         android:supportsRtl="false"
-        android:theme="@style/DemOs">
+        android:theme="@style/DemOs"
+        android:usesCleartextTraffic="false">
 
         <!-- Top screen. This is the home app. -->
         <activity
